@@ -9,6 +9,7 @@ A calm, minimalist set of board games (tic tac toe and the three sizes of Malaga
   - Fanoron-telo: place three pieces each, then move them along the lines to make three in a row
   - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
   - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
+- A full screen landscape mode for the wide Fanoron-tsivy board
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
 - A Hint button that shows a good move when you play the computer
@@ -48,8 +49,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v6`
-to `qttt-v7`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v7`
+to `qttt-v8`) so installed copies drop their old files.
 
 ## Files
 

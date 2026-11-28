@@ -179,6 +179,33 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .fade{animation:fade .35s var(--ease)}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 
+/* full screen: a landscape layout with the board as large as it can be. On a phone held
+   upright the whole page is turned a quarter, so you turn the phone on its side to play. */
+#root{height:100%}
+.fullBtn{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;
+  background:var(--surface);font-size:14px;font-weight:500;white-space:nowrap;transition:transform .15s}
+.fullBtn:active{transform:translateX(-50%) scale(.95)}
+.fullBtn svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#root.full .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 176px;grid-template-rows:auto auto minmax(0,1fr);column-gap:14px;row-gap:10px;
+  padding:12px calc(14px + env(safe-area-inset-right,0px)) 12px calc(14px + env(safe-area-inset-left,0px))}
+#root.full header,#root.full .seg,#root.full .tile.d,#root.full .fullBtn{display:none}
+#root.full .stage{grid-column:1;grid-row:1 / -1;min-width:0}
+#root.full .statusWrap{grid-column:2;grid-row:1}
+#root.full .status{min-height:0;padding:4px 0 8px}
+#root.full .status .main{font-size:20px}
+#root.full .status .sub{font-size:13px}
+#root.full .score{grid-column:2;grid-row:2;grid-template-columns:1fr;gap:8px}
+#root.full .tile{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px}
+#root.full .tile .n{font-size:20px}
+#root.full .tile::after{left:12px;right:auto;width:28px}
+#root.full .actions{grid-column:2;grid-row:3;align-self:end;flex-wrap:wrap;gap:8px}
+#root.full .actions .btn{flex:1 1 40%;min-height:42px;font-size:14px}
+#root.full .actions #exitFull{flex-basis:100%}
+@media (orientation:portrait){
+  #root.full{position:fixed;top:0;left:0;width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
+  #root.full .app{padding:12px calc(14px + env(safe-area-inset-bottom,0px)) 12px calc(14px + env(safe-area-inset-top,0px))}
+}
+
 /* bottom sheets */
 .scrim{position:fixed;z-index:20;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .scrim.open{opacity:.28;visibility:visible;transition:opacity .35s,visibility 0s}
@@ -212,6 +239,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 </style>
 </head>
 <body>
+<div id="root">
 <main class="app">
   <header>
     <button type="button" class="icon" id="openGames" aria-label="Games menu">
@@ -235,7 +263,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
     <button type="button" data-mode="online" aria-pressed="false">Online</button>
   </div>
 
-  <div>
+  <div class="statusWrap">
     <div class="status" aria-live="polite">
       <div class="main" id="statusMain">X to play</div>
       <div class="sub" id="statusSub">Pass the phone after each move</div>
@@ -259,6 +287,9 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
       </form>
       <p id="lobbyNote"></p>
     </div>
+    <button type="button" class="fullBtn" id="fullBtn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen
+    </button>
     <div class="veil" id="veil"></div>
     <div class="card" id="card" role="group" aria-label="Round over">
       <h2 id="cardTitle"></h2>
@@ -280,6 +311,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
     <button type="button" class="btn" id="endBtn" hidden>End turn</button>
     <button type="button" class="btn" id="leaveBtn" hidden>Leave</button>
     <button type="button" class="btn" id="roundBtn">New round</button>
+    <button type="button" class="btn" id="exitFull" hidden>Exit full screen</button>
   </div>
 </main>
 
@@ -309,6 +341,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
   <ul class="log" id="logList"></ul>
   <p class="hint" id="logEmpty">No finished rounds yet. They will show up here.</p>
 </section>
+</div>
 
 <script>
 (function(){
@@ -650,7 +683,7 @@ function hintChoice(g){
 /* ---------- state ---------- */
 var mode="local";
 var games={local:fresh(),cpu:fresh()}, undo={local:[],cpu:[]};
-var cpuTimer=null, hintMove=null, sel=-1, choice=null, peek=false;
+var cpuTimer=null, hintMove=null, sel=-1, choice=null, peek=false, full=false, nativeFull=false;
 var net={db:null,user:null,me:null,ready:false,code:null,ref:null,unsub:null,game:null,
          state:"idle",note:"",timer:null,writing:false,joined:false,readOnly:false};
 function current(){return mode==="online"?net.game:games[mode]}
@@ -865,8 +898,41 @@ function runClock(g,active,enforce){
   },g.timer*1000);
 }
 
+/* ---------- full screen ---------- */
+function fitBoard(){ /* in full screen the board takes all the room the stage has */
+  var g=current();
+  if(!full||!g){boardEl.style.width="";return;}
+  var st=boardEl.parentNode;
+  boardEl.style.width=Math.floor(Math.min(st.clientWidth,st.clientHeight*g.cols/g.rows))+"px";
+}
+function setFull(on){
+  full=on;
+  if(on){ /* where the browser allows it, also hide its bars and turn to landscape */
+    try{
+      var el=document.documentElement;
+      if(el.requestFullscreen)el.requestFullscreen().then(function(){
+        nativeFull=true;
+        try{var l=screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape");if(l&&l.catch)l.catch(function(){});}catch(e){}
+      },function(){});
+    }catch(e){}
+  }else if(nativeFull){
+    nativeFull=false;
+    try{if(document.fullscreenElement)document.exitFullscreen().catch(function(){});}catch(e){}
+  }
+  render();
+}
+document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement&&nativeFull){nativeFull=false;full=false;render();}});
+window.addEventListener("resize",fitBoard);
+$("fullBtn").addEventListener("click",function(){setFull(true)});
+$("exitFull").addEventListener("click",function(){setFull(false)});
+
 /* ---------- render ---------- */
 function render(still){
+  var g0=current(),wide=!!g0&&g0.cols>g0.rows;
+  if(full&&!wide)full=false;
+  $("root").classList.toggle("full",full);
+  $("fullBtn").hidden=!wide||full;$("exitFull").hidden=!full;
+  fitBoard();
   $("seg").dataset.mode=mode;
   Array.prototype.forEach.call($("seg").querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",b.dataset.mode===mode)});
   var g=current(), inLobby=mode==="online"&&!g;
@@ -1063,7 +1129,7 @@ function hideSheet(){
   openSheet=null;if(opener)opener.focus();
 }
 $("scrim").addEventListener("click",hideSheet);
-document.addEventListener("keydown",function(e){if(e.key==="Escape")hideSheet()});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if(openSheet)hideSheet();else if(full)setFull(false);});
 Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(b){b.addEventListener("click",hideSheet)});
 
 var GAMES={
