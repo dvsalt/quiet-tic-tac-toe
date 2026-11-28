@@ -72,9 +72,9 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .clock i{display:block;height:100%;background:var(--muted);transform-origin:left;border-radius:3px}
 
 .stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.veil{position:absolute;inset:0;display:none}
+.veil{position:absolute;inset:0;display:none;z-index:4}
 .veil.show{display:block}
-.card{position:absolute;left:50%;top:50%;width:min(88%,300px);background:var(--bg);border-radius:24px;padding:22px 18px 14px;
+.card{position:absolute;z-index:5;left:50%;top:50%;width:min(88%,300px);background:var(--bg);border-radius:24px;padding:22px 18px 14px;
   display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
   box-shadow:0 16px 44px rgba(0,0,0,.2),0 0 0 1px var(--line);
   opacity:0;visibility:hidden;transform:translate(-50%,calc(-50% + 64px)) scale(.9);
@@ -99,6 +99,25 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .cell{position:relative}
 .cell.hint::after{content:"";position:absolute;inset:14%;border-radius:50%;border:2px dashed var(--x);animation:hint 1.6s ease-in-out infinite alternate}
 @keyframes hint{from{opacity:.25;transform:scale(.92)}to{opacity:.9;transform:scale(1)}}
+.stone{transform-origin:50px 50px;animation:pop .34s var(--ease)}
+.stone.x{fill:var(--x)}
+.stone.o{fill:var(--bg);stroke:var(--o);stroke-width:9}
+.stone.still{animation:none}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.lines .grid circle{fill:var(--line)}
+.board.telo .cell{border-radius:50%}
+.board.telo .cell:not(:disabled):active,.board.telo .cell:not(:disabled):hover{background:none}
+.cell.sel::before,.cell.from::before{content:"";position:absolute;inset:7%;border-radius:50%;border:2px solid var(--ink);opacity:.5;animation:ring .25s var(--ease)}
+.cell.from::before{border:2px dashed var(--x);opacity:.9}
+.cell.target::after{content:"";position:absolute;inset:37%;border-radius:50%;background:var(--muted);opacity:.6;animation:ring .25s var(--ease)}
+.cell.target.hint::after{inset:14%;background:none}
+@keyframes ring{from{opacity:0;transform:scale(.7)}}
+.cell.won svg{animation:won .9s var(--ease) .15s}
+@keyframes won{50%{transform:scale(1.14)}}
+.score.telo .who::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0;box-sizing:border-box}
+.score.telo .tile.x .who::before{background:var(--x)}
+.score.telo .tile.o .who::before{border:2.5px solid var(--o)}
+.score.telo .tile.d .who::before{display:none}
 .mark{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .38s var(--ease) forwards}
 .mark.x{stroke:var(--x)} .mark.o{stroke:var(--o)}
 .mark.b{animation-delay:.16s}
@@ -171,7 +190,7 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 <body>
 <main class="app">
   <header>
-    <h1>tic tac toe</h1>
+    <h1 id="title">tic tac toe</h1>
     <div class="tools">
       <button type="button" class="icon" id="openLog" aria-label="Past rounds">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
@@ -265,8 +284,9 @@ var boardEl=$("board"), winLine=$("winLine"), lobby=$("lobby");
 var NS="http://www.w3.org/2000/svg";
 
 /* ---------- settings (one viewer's conveniences) ---------- */
-var settings={level:"medium",n:3,match:0,timer:0,sound:0,nx:"",no:""};
+var settings={game:"ttt",level:"medium",n:3,match:0,timer:0,sound:0,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
+if(["ttt","telo"].indexOf(settings.game)<0)settings.game="ttt";
 if([3,4,5].indexOf(settings.n)<0)settings.n=3;
 if([0,3,5].indexOf(settings.match)<0)settings.match=0;
 if([0,10,20].indexOf(settings.timer)<0)settings.timer=0;
@@ -306,22 +326,81 @@ function dead(g){
     if(!x&&free<=mo)return false;}
   return true;
 }
-function res(g){return result(g.board,g.n)||(dead(g)?{mark:"D",line:null,early:true}:null)}
-function other(m){return m==="X"?"O":"X"}
-function empty(n){return new Array(n*n+1).join(".")}
-function fresh(base){
-  var n=base?base.n:settings.n;
-  return{n:n,board:empty(n),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],
-    match:base?base.match:settings.match,timer:base?base.timer:settings.timer};
+function res(g){
+  var w=result(g.board,g.n);if(w)return w;
+  if(g.game==="telo")return g.drawn?{mark:"D",line:null,rep:true}:null;
+  return dead(g)?{mark:"D",line:null,early:true}:null;
 }
-function applyMove(g,i){
-  var b=g.board.slice(0,i)+g.turn+g.board.slice(i+1), nx=Object.assign({},g,{board:b,turn:other(g.turn)});
+function count(b,m){var c=0;for(var i=0;i<b.length;i++)if(b[i]===m)c++;return c}
+function put(b,i,m){return b.slice(0,i)+m+b.slice(i+1)}
+function scored(g,nx){ /* add the score and history entry if this state ends the round */
   var r=res(nx);
   if(r){
     if(r.mark==="X")nx.sx=g.sx+1; else if(r.mark==="O")nx.so=g.so+1; else nx.sd=g.sd+1;
-    nx.log=g.log.concat([{r:g.round,w:r.mark,b:b}]).slice(-20);
+    nx.log=g.log.concat([{r:g.round,w:r.mark,b:nx.board}]).slice(-20);
   }
   return nx;
+}
+
+/* ---------- fanoron-telo: three pieces each on the 3 x 3 points; place them, then
+   move one step along a line; three in a row wins ---------- */
+var ADJ=[[1,3,4],[0,2,4],[1,5,4],[0,6,4],[0,1,2,3,5,6,7,8],[2,8,4],[3,7,4],[6,8,4],[5,7,4]];
+function teloMoves(b,turn){
+  var ms=[],i,j;
+  if(count(b,turn)<3){for(i=0;i<9;i++)if(b[i]===".")ms.push({from:-1,to:i});return ms;}
+  for(i=0;i<9;i++)if(b[i]===turn)for(j=0;j<ADJ[i].length;j++)if(b[ADJ[i][j]]===".")ms.push({from:i,to:ADJ[i][j]});
+  return ms;
+}
+function teloPut(b,m,turn){return put(m.from<0?b:put(b,m.from,"."),m.to,turn)}
+function applyTelo(g,from,to){
+  var b=teloPut(g.board,{from:from,to:to},g.turn),nx=Object.assign({},g,{board:b,turn:other(g.turn)});
+  if(!result(b,3)&&!teloMoves(b,nx.turn).length)nx.turn=g.turn; /* a blocked player misses the turn */
+  var key=b+nx.turn,times=1;
+  for(var i=0;i<g.seen.length;i++)if(g.seen[i]===key)times++;
+  nx.seen=g.seen.concat([key]).slice(-40);
+  if(times>=3)nx.drawn=true; /* same position three times is a draw */
+  return scored(g,nx);
+}
+var tMemo={};
+function tVal(b,turn,d){ /* value for the side to move, looking d moves ahead */
+  if(result(b,3))return -(100+d);
+  if(d===0)return 0;
+  var k=b+turn+d;if(k in tMemo)return tMemo[k];
+  var ms=teloMoves(b,turn),best;
+  if(!ms.length)best=-tVal(b,other(turn),d-1);
+  else{best=-Infinity;for(var i=0;i<ms.length;i++){var v=-tVal(teloPut(b,ms[i],turn),other(turn),d-1);if(v>best)best=v;}}
+  return tMemo[k]=best;
+}
+function teloBest(b,turn,depth){
+  var ms=teloMoves(b,turn),best=-Infinity,pickFrom=[];
+  ms.forEach(function(m){
+    var v=-tVal(teloPut(b,m,turn),other(turn),depth-1)+(m.to===4?.5:0);
+    if(v>best){best=v;pickFrom=[m];}else if(v===best)pickFrom.push(m);
+  });
+  return pickFrom.length?pickFrom[Math.floor(Math.random()*pickFrom.length)]:null;
+}
+function teloCpu(g){
+  var ms=teloMoves(g.board,"O");if(!ms.length)return null;
+  var rnd=function(a){return a[Math.floor(Math.random()*a.length)]};
+  if(settings.level==="easy")return rnd(ms);
+  if(settings.level==="hard")return teloBest(g.board,"O",10);
+  var wins=ms.filter(function(m){return result(teloPut(g.board,m,"O"),3)});
+  if(wins.length)return rnd(wins);
+  var safe=ms.filter(function(m){
+    var b=teloPut(g.board,m,"O");
+    return !teloMoves(b,"X").some(function(x){return result(teloPut(b,x,"X"),3)});
+  });
+  return rnd(safe.length?safe:ms);
+}
+function other(m){return m==="X"?"O":"X"}
+function empty(n){return new Array(n*n+1).join(".")}
+function fresh(base){
+  var game=base?base.game:settings.game, n=game==="telo"?3:(base?base.n:settings.n);
+  return{game:game,n:n,board:empty(n),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],seen:[],drawn:false,
+    match:base?base.match:settings.match,timer:base?base.timer:settings.timer};
+}
+function applyMove(g,i){
+  return scored(g,Object.assign({},g,{board:put(g.board,i,g.turn),turn:other(g.turn)}));
 }
 function matchWinner(g){
   var t=g.match?(g.match+1)/2:0;
@@ -330,17 +409,18 @@ function matchWinner(g){
 function nextRound(g){
   if(matchWinner(g))return Object.assign({},g,fresh(g));
   var s=other(g.starter);
-  return Object.assign({},g,{board:empty(g.n),starter:s,turn:s,round:g.round+1});
+  return Object.assign({},g,{board:empty(g.n),starter:s,turn:s,round:g.round+1,seen:[],drawn:false});
 }
 function clean(d){ /* shared and saved data is untrusted: coerce to a valid game */
   if(!d||typeof d!=="object")return null;
-  var n=[3,4,5].indexOf(d.n)>=0?d.n:3;
+  var telo=d.game==="telo", n=telo?3:[3,4,5].indexOf(d.n)>=0?d.n:3;
   var b=typeof d.board==="string"&&d.board.length===n*n&&/^[XO.]+$/.test(d.board)?d.board:empty(n);
   var num=function(v){return Number.isFinite(v)&&v>=0?Math.floor(v):0};
   var log=Array.isArray(d.log)?d.log.slice(-20).filter(function(e){
     return e&&typeof e.b==="string"&&e.b.length===n*n&&/^[XO.]+$/.test(e.b)&&/^[XOD]$/.test(e.w);
   }).map(function(e){return{r:num(e.r)||1,w:e.w,b:e.b}}):[];
-  return{n:n,board:b,turn:d.turn==="O"?"O":"X",starter:d.starter==="O"?"O":"X",
+  var seen=telo&&Array.isArray(d.seen)?d.seen.slice(-40).filter(function(k){return typeof k==="string"&&/^[XO.]{9}[XO]$/.test(k)}):[];
+  return{game:telo?"telo":"ttt",seen:seen,drawn:telo&&d.drawn===true,n:n,board:b,turn:d.turn==="O"?"O":"X",starter:d.starter==="O"?"O":"X",
     sx:num(d.sx),so:num(d.so),sd:num(d.sd),round:num(d.round)||1,log:log,
     match:[0,3,5].indexOf(d.match)>=0?d.match:0,timer:[0,10,20].indexOf(d.timer)>=0?d.timer:0,
     x:typeof d.x==="string"?d.x:null,o:typeof d.o==="string"?d.o:null,xn:nm(d.xn),on:nm(d.on)};
@@ -348,7 +428,6 @@ function clean(d){ /* shared and saved data is untrusted: coerce to a valid game
 
 /* ---------- computer player (always O) ---------- */
 function freeCells(b){var a=[];for(var i=0;i<b.length;i++)if(b[i]===".")a.push(i);return a}
-function put(b,i,m){return b.slice(0,i)+m+b.slice(i+1)}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function winningCell(b,n,m){
   var f=freeCells(b);for(var i=0;i<f.length;i++){var r=result(put(b,f[i],m),n);if(r&&r.mark===m)return f[i];}
@@ -406,16 +485,17 @@ function hintChoice(g){
 /* ---------- state ---------- */
 var mode="local";
 var games={local:fresh(),cpu:fresh()}, undo={local:[],cpu:[]};
-var cpuTimer=null, hintCell=-1, peek=false;
+var cpuTimer=null, hintMove=null, sel=-1, peek=false;
 var net={db:null,user:null,me:null,ready:false,code:null,ref:null,unsub:null,game:null,
          state:"idle",note:"",timer:null,writing:false,joined:false,readOnly:false};
 function current(){return mode==="online"?net.game:games[mode]}
 function myMark(g){return mode==="local"?null:mode==="cpu"?"X":g.x===net.me?"X":g.o===net.me?"O":null}
 function nameOf(g,m){
-  if(mode==="local")return (m==="X"?settings.nx:settings.no)||m;
+  var plain=g.game==="telo"?(m==="X"?"Player 1":"Player 2"):m;
+  if(mode==="local")return (m==="X"?settings.nx:settings.no)||plain;
   if(mode==="cpu")return m==="X"?"You":"Computer";
   if(myMark(g)===m)return "You";
-  return (m==="X"?g.xn:g.on)||(myMark(g)?"Your friend":m);
+  return (m==="X"?g.xn:g.on)||(myMark(g)?"Your friend":plain);
 }
 function wonText(name){return name==="You"?"You won":name+" won"}
 
@@ -444,13 +524,19 @@ function sfx(prev,next){
 }
 
 /* ---------- board rendering ---------- */
-var cells=[], shown=[], builtN=0;
-function build(n){
-  cells.forEach(function(c){c.remove()});cells=[];shown=[];builtN=n;
+var cells=[], shown=[], builtKey="";
+function build(g){
+  var n=g.n,telo=g.game==="telo";
+  cells.forEach(function(c){c.remove()});cells=[];shown=[];builtKey=n+g.game;
+  boardEl.classList.toggle("telo",telo);
   boardEl.style.gridTemplateColumns="repeat("+n+",1fr)";boardEl.style.gridTemplateRows="repeat("+n+",1fr)";
   var grid=$("grid");grid.textContent="";
-  for(var k=1;k<n;k++){var p=300*k/n;[[p,8,p,292],[8,p,292,p]].forEach(function(a){
-    var l=document.createElementNS(NS,"line");l.setAttribute("x1",a[0]);l.setAttribute("y1",a[1]);l.setAttribute("x2",a[2]);l.setAttribute("y2",a[3]);grid.appendChild(l);});}
+  var line=function(a){
+    var l=document.createElementNS(NS,"line");l.setAttribute("x1",a[0]);l.setAttribute("y1",a[1]);l.setAttribute("x2",a[2]);l.setAttribute("y2",a[3]);grid.appendChild(l);};
+  if(telo){ /* the fanorona board: pieces sit on the points where lines meet */
+    [[50,50,250,50],[50,150,250,150],[50,250,250,250],[50,50,50,250],[150,50,150,250],[250,50,250,250],[50,50,250,250],[250,50,50,250]].forEach(line);
+    for(var q=0;q<9;q++){var c=document.createElementNS(NS,"circle");c.setAttribute("cx",50+100*(q%3));c.setAttribute("cy",50+100*Math.floor(q/3));c.setAttribute("r",5);grid.appendChild(c);}
+  }else for(var k=1;k<n;k++){var p=300*k/n;line([p,8,p,292]);line([8,p,292,p]);}
   for(var i=0;i<n*n;i++){(function(i){
     var c=document.createElement("button");c.type="button";c.className="cell";
     c.addEventListener("click",function(){play(i)});
@@ -458,22 +544,44 @@ function build(n){
   })(i);}
   winLine.classList.remove("on");
 }
-function markSVG(m,still){
+function markSVG(m,still,telo){
   var s=still?" still":"";
+  if(telo)return '<svg viewBox="0 0 100 100"><circle class="stone '+(m==="X"?"x":"o")+s+'" cx="50" cy="50" r="'+(m==="X"?27:23)+'"/></svg>';
   return m==="X"
     ?'<svg viewBox="0 0 100 100"><line class="mark x'+s+'" pathLength="1" x1="29" y1="29" x2="71" y2="71"/><line class="mark x b'+s+'" pathLength="1" x1="71" y1="29" x2="29" y2="71"/></svg>'
     :'<svg viewBox="0 0 100 100"><circle class="mark o'+s+'" pathLength="1" cx="50" cy="50" r="23" transform="rotate(-90 50 50)"/></svg>';
 }
 function paintBoard(g,canPlay,still){
-  if(builtN!==g.n)build(g.n);
-  var n=g.n,r=res(g);
-  for(var i=0;i<n*n;i++){
-    var m=g.board[i];
-    if(shown[i]!==m){cells[i].innerHTML=m==="."?"":markSVG(m,still);shown[i]=m;}
-    cells[i].disabled=m!=="."||!!r||!canPlay;
-    cells[i].classList.toggle("hint",i===hintCell&&m==="."&&!r);
+  if(builtKey!==g.n+g.game)build(g);
+  var n=g.n,r=res(g),telo=g.game==="telo",placing=telo&&count(g.board,g.turn)<3,i;
+  var gone=[],came=[];
+  for(i=0;i<n*n;i++)if(shown[i]!==g.board[i]){if(g.board[i]===".")gone.push(i);else if(shown[i]===".")came.push(i);}
+  var slide=telo&&!still&&gone.length===1&&came.length===1&&shown[gone[0]]===g.board[came[0]]?{from:gone[0],to:came[0]}:null;
+  var freeAt=function(j){return g.board[j]==="."};
+  for(i=0;i<n*n;i++){
+    var m=g.board[i],sliding=!!slide&&slide.to===i;
+    if(shown[i]!==m){
+      cells[i].innerHTML=m==="."?"":markSVG(m,still||sliding,telo);
+      cells[i].style.zIndex=sliding?"2":"";
+      if(sliding){ /* glide the piece from its old point */
+        var sv=cells[i].firstChild;
+        sv.style.transition="none";
+        sv.style.transform="translate("+(slide.from%n-i%n)*100+"%,"+(Math.floor(slide.from/n)-Math.floor(i/n))*100+"%)";
+        void sv.getBoundingClientRect();
+        sv.style.transition="transform .4s var(--ease),opacity .4s";sv.style.transform="";
+      }
+      shown[i]=m;
+    }
+    var target=telo&&!placing&&sel>=0&&m==="."&&ADJ[sel].indexOf(i)>=0;
+    var open=!telo||placing?m===".":(m===g.turn&&ADJ[i].some(freeAt))||target;
+    cells[i].disabled=!open||!!r||!canPlay;
+    cells[i].classList.toggle("hint",!!hintMove&&hintMove.to===i&&m==="."&&!r);
+    cells[i].classList.toggle("from",!!hintMove&&hintMove.from===i&&!r);
+    cells[i].classList.toggle("sel",telo&&sel===i&&!r);
+    cells[i].classList.toggle("target",target&&!r&&canPlay);
+    cells[i].classList.toggle("won",telo&&!!r&&!!r.line&&r.line.indexOf(i)>=0);
     cells[i].classList.toggle("dim",!!(r&&(!r.line||r.line.indexOf(i)<0)));
-    cells[i].setAttribute("aria-label","Row "+(Math.floor(i/n)+1)+", column "+(i%n+1)+": "+(m==="."?"empty":m));
+    cells[i].setAttribute("aria-label","Row "+(Math.floor(i/n)+1)+", column "+(i%n+1)+": "+(m==="."?"empty":telo?nameOf(g,m)+"'s piece":m));
   }
   if(r&&r.line){
     var s=300/n,p=function(k){return[s*(k%n+.5),s*(Math.floor(k/n)+.5)]};
@@ -502,8 +610,9 @@ function paintScore(g,idle){
   $("tileX").classList.toggle("turn",!idle&&g.turn==="X");
   $("tileO").classList.toggle("turn",!idle&&g.turn==="O");
   var me=myMark(g);
-  $("whoX").textContent=nameOf(g,"X")+(me==="X"||nameOf(g,"X")!=="X"?" · X":"");
-  $("whoO").textContent=nameOf(g,"O")+(me==="O"||nameOf(g,"O")!=="O"?" · O":"");
+  var telo=g.game==="telo";$("score").classList.toggle("telo",telo);
+  $("whoX").textContent=nameOf(g,"X")+(!telo&&(me==="X"||nameOf(g,"X")!=="X")?" · X":"");
+  $("whoO").textContent=nameOf(g,"O")+(!telo&&(me==="O"||nameOf(g,"O")!=="O")?" · O":"");
 }
 
 /* ---------- turn timer ---------- */
@@ -545,7 +654,9 @@ function render(still){
     $("card").classList.remove("show");$("veil").classList.remove("show");
     runClock(null,false);return;
   }
-  var r=res(g), mw=matchWinner(g), me=myMark(g), waiting=mode==="online"&&!g.o;
+  var r=res(g), mw=matchWinner(g), me=myMark(g), waiting=mode==="online"&&!g.o, telo=g.game==="telo";
+  $("title").textContent=telo?"fanoron-telo":"tic tac toe";
+  if(sel>=0&&(!telo||r||g.board[sel]!==g.turn))sel=-1;
   var canPlay=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&!waiting&&g.turn===me&&!net.readOnly);
   paintBoard(g,canPlay,still);paintScore(g,!!r||waiting);
 
@@ -554,12 +665,18 @@ function render(still){
   else if(mw){main=wonText(nameOf(g,mw))+" the match";sub="Best of "+g.match+", "+g.sx+" to "+g.so;}
   else if(r){
     main=r.mark==="D"?"A draw":wonText(nameOf(g,r.mark));
-    sub=r.early?"No winning line left":g.match?"Best of "+g.match+" · first to "+(g.match+1)/2:mode==="online"?"Either of you can start a new round":"Tap New round to go again";
+    sub=r.rep?"Same position three times":r.early?"No winning line left":g.match?"Best of "+g.match+" · first to "+(g.match+1)/2:mode==="online"?"Either of you can start a new round":"Tap New round to go again";
   }else{
     var who=nameOf(g,g.turn);
     main=who==="You"?"Your turn":mode==="cpu"?"Computer is thinking":mode==="online"&&me?who+"'s turn":who+" to play";
     sub=mode==="local"?"Pass the phone after each move":mode==="online"?(me?"You are "+me:"You are watching this game"):"You are X";
     if(g.n>3&&g.round===1&&g.board.indexOf("X")<0&&g.board.indexOf("O")<0)sub="4 in a row wins";
+    if(telo){
+      var plc=count(g.board,g.turn)<3;
+      if(mode==="local"||(mode==="online"&&!me))main=who+(plc?" to place":" to move");
+      sub=canPlay?(plc?"Place a piece on any empty point":sel>=0?"Now tap where it goes":"Tap a piece, then a point next to it")
+         :mode==="online"&&!me?"You are watching this game":"";
+    }
   }
   if(mode==="online"&&net.note)sub=net.note;
   setStatus(main,sub);
@@ -581,7 +698,7 @@ function render(still){
   $("card").classList.toggle("show",showCard);$("veil").classList.toggle("show",showCard);
   if(r){
     $("cardTitle").textContent=main;
-    $("cardSub").textContent=mw?"Best of "+g.match+", "+g.sx+" to "+g.so:r.early?"No winning line left":g.sx+" · "+g.sd+" · "+g.so;
+    $("cardSub").textContent=mw?"Best of "+g.match+", "+g.sx+" to "+g.so:r.rep?"Same position three times":r.early?"No winning line left":g.sx+" · "+g.sd+" · "+g.so;
     $("cardBtn").textContent=mw?"New match":"New round";
   }
   rb.hidden=showCard;
@@ -597,25 +714,37 @@ function render(still){
 /* ---------- playing ---------- */
 function nudge(){boardEl.classList.remove("shake");void boardEl.offsetWidth;boardEl.classList.add("shake");}
 function changed(){
-  hintCell=-1;render();
+  hintMove=null;sel=-1;render();
   clearTimeout(cpuTimer);
   var g=games.cpu;
   if(mode==="cpu"&&g.turn==="O"&&!res(g)){
     cpuTimer=setTimeout(function(){
       var c=games.cpu;if(mode!=="cpu"||c.turn!=="O"||res(c))return;
-      var nx=applyMove(c,cpuChoice(c));sfx(c,nx);games.cpu=nx;changed();
+      var nx;
+      if(c.game!=="telo")nx=applyMove(c,cpuChoice(c));
+      else{var mv=teloCpu(c);nx=mv?applyTelo(c,mv.from,mv.to):Object.assign({},c,{turn:"X"});}
+      sfx(c,nx);games.cpu=nx;changed();
     },520);
   }
 }
+function step(g,i){ /* the next state, or null when the tap only changed the selection */
+  if(g.game!=="telo")return g.board[i]==="."?applyMove(g,i):null;
+  if(count(g.board,g.turn)<3)return g.board[i]==="."?applyTelo(g,-1,i):null;
+  if(g.board[i]===g.turn){sel=sel===i?-1:i;hintMove=null;render();return null;}
+  if(sel>=0&&g.board[i]==="."&&ADJ[sel].indexOf(i)>=0){var f=sel;sel=-1;return applyTelo(g,f,i);}
+  return null;
+}
 function play(i){
-  var g=current();if(!g)return;
+  var g=current();if(!g||res(g))return;
   if(mode!=="online"){
-    if(g.board[i]!=="."||res(g)||(mode==="cpu"&&g.turn!=="X"))return;
-    undo[mode].push(g);var nx=applyMove(g,i);sfx(g,nx);games[mode]=nx;changed();return;
+    if(mode==="cpu"&&g.turn!=="X")return;
+    var nx=step(g,i);if(!nx)return;
+    undo[mode].push(g);sfx(g,nx);games[mode]=nx;changed();return;
   }
   var me=myMark(g);
-  if(!me||!g.o||g.turn!==me||g.board[i]!=="."||res(g)||net.writing||net.readOnly){nudge();return;}
-  var n2=applyMove(g,i);sfx(g,n2);commit(n2);
+  if(!me||!g.o||g.turn!==me||net.writing||net.readOnly){nudge();return;}
+  var n2=step(g,i);if(!n2)return;
+  sfx(g,n2);commit(n2);
 }
 function commit(next){
   net.game=next;net.writing=true;render();
@@ -637,7 +766,7 @@ $("cardBtn").addEventListener("click",newRound);
 $("veil").addEventListener("click",function(){peek=true;render();});
 $("hintBtn").addEventListener("click",function(){
   var g=games.cpu;if(mode!=="cpu"||g.turn!=="X"||res(g))return;
-  hintCell=hintChoice(g);render();
+  hintMove=g.game==="telo"?teloBest(g.board,"X",10):{from:-1,to:hintChoice(g)};sel=-1;render();
 });
 $("undoBtn").addEventListener("click",function(){
   if(mode==="online"||!undo[mode].length)return;
@@ -665,6 +794,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")hideSheet()}
 Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(b){b.addEventListener("click",hideSheet)});
 
 var ROWS=[
+  {key:"game",label:"Game",rule:true,opts:[["ttt","Tic tac toe"],["telo","Fanoron-telo"]]},
   {key:"level",label:"Computer level",opts:[["easy","Easy"],["medium","Medium"],["hard","Unbeatable"]]},
   {key:"n",label:"Board",rule:true,opts:[[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]]},
   {key:"match",label:"Match",rule:true,opts:[[0,"Endless"],[3,"Best of 3"],[5,"Best of 5"]]},
@@ -694,11 +824,13 @@ function paintSettings(){
   var locked=!!net.game;
   pillEls.forEach(function(p){
     p.el.setAttribute("aria-pressed",settings[p.row.key]===p.value);
-    p.el.disabled=!!p.row.rule&&locked;
+    p.el.disabled=(!!p.row.rule&&locked)||(p.row.key==="n"&&settings.game==="telo");
   });
   $("setHint").textContent=locked
-    ?"Board, match and timer are fixed while you are in an online game. Leave it to change them."
-    :"Changing board, match or timer starts a fresh match. On 4 × 4 and 5 × 5, four in a row wins. When the timer runs out, the turn passes. Unbeatable is exact on 3 × 3 and a strong player on larger boards.";
+    ?"Game, board, match and timer are fixed while you are in an online game. Leave it to change them."
+    :settings.game==="telo"
+    ?"Fanoron-telo: each player places three pieces, then takes turns moving one piece a single step along a line. Three in a row wins. The same position three times is a draw, and a player with no move misses the turn. Changing game, match or timer starts a fresh match."
+    :"Changing game, board, match or timer starts a fresh match. On 4 × 4 and 5 × 5, four in a row wins. When the timer runs out, the turn passes. Unbeatable is exact on 3 × 3 and a strong player on larger boards.";
 }
 $("nameX").value=settings.nx;$("nameO").value=settings.no;
 ["nameX","nameO"].forEach(function(id){
