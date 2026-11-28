@@ -83,6 +83,9 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .cell:disabled{cursor:default}
 .cell svg{width:100%;height:100%;transition:opacity .4s}
 .cell.dim svg{opacity:.3}
+.cell{position:relative}
+.cell.hint::after{content:"";position:absolute;inset:14%;border-radius:50%;border:2px dashed var(--x);animation:hint 1.6s ease-in-out infinite alternate}
+@keyframes hint{from{opacity:.25;transform:scale(.92)}to{opacity:.9;transform:scale(1)}}
 .mark{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .38s var(--ease) forwards}
 .mark.x{stroke:var(--x)} .mark.o{stroke:var(--o)}
 .mark.b{animation-delay:.16s}
@@ -147,6 +150,7 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .mini i.X{background:var(--x);opacity:1} .mini i.O{background:var(--o);opacity:1;border-radius:50%}
 
 @media (prefers-reduced-motion:reduce){
+  .cell.hint::after{animation:none!important;opacity:.8}
   *:not(.keep),*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important}
 }
 </style>
@@ -206,6 +210,7 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 
   <div class="actions" id="actions">
     <button type="button" class="btn" id="undoBtn" disabled>Undo</button>
+    <button type="button" class="btn" id="hintBtn" hidden>Hint</button>
     <button type="button" class="btn" id="leaveBtn" hidden>Leave</button>
     <button type="button" class="btn" id="roundBtn">New round</button>
   </div>
@@ -350,10 +355,23 @@ function cpuChoice(g){
   return pick(bestCells);
 }
 
+/* best move for the human (X), using the same search as the Unbeatable level */
+function hintChoice(g){
+  var b=g.board,n=g.n,f=freeCells(b);
+  var w=winningCell(b,n,"X");if(w>=0)return w;
+  var bl=winningCell(b,n,"O");if(bl>=0)return bl;
+  var depth=n===3?9:n===4?4:3,best=Infinity,cellsBest=[];
+  f.forEach(function(i){
+    var v=search(put(b,i,"X"),n,"O",depth-1,-Infinity,Infinity);
+    if(v<best){best=v;cellsBest=[i];}else if(v===best)cellsBest.push(i);
+  });
+  return pick(cellsBest);
+}
+
 /* ---------- state ---------- */
 var mode="local";
 var games={local:fresh(),cpu:fresh()}, undo={local:[],cpu:[]};
-var cpuTimer=null;
+var cpuTimer=null, hintCell=-1;
 var net={db:null,user:null,me:null,ready:false,code:null,ref:null,unsub:null,game:null,
          state:"idle",note:"",timer:null,writing:false,joined:false,readOnly:false};
 function current(){return mode==="online"?net.game:games[mode]}
@@ -418,6 +436,7 @@ function paintBoard(g,canPlay,still){
     var m=g.board[i];
     if(shown[i]!==m){cells[i].innerHTML=m==="."?"":markSVG(m,still);shown[i]=m;}
     cells[i].disabled=m!=="."||!!r||!canPlay;
+    cells[i].classList.toggle("hint",i===hintCell&&m==="."&&!r);
     cells[i].classList.toggle("dim",!!(r&&(!r.line||r.line.indexOf(i)<0)));
     cells[i].setAttribute("aria-label","Row "+(Math.floor(i/n)+1)+", column "+(i%n+1)+": "+(m==="."?"empty":m));
   }
@@ -521,6 +540,7 @@ function render(still){
   rb.disabled=mode==="online"&&(!me||!r||net.readOnly);
   rb.classList.toggle("primary",!!r&&(mode!=="online"||!!me));
   $("undoBtn").disabled=!undo[mode]||!undo[mode].length;
+  $("hintBtn").hidden=mode!=="cpu";$("hintBtn").disabled=g.turn!=="X"||!!r;
 
   var active=g.timer>0&&!r&&!waiting;
   var enforce=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&g.turn===me&&!net.readOnly);
@@ -531,7 +551,7 @@ function render(still){
 /* ---------- playing ---------- */
 function nudge(){boardEl.classList.remove("shake");void boardEl.offsetWidth;boardEl.classList.add("shake");}
 function changed(){
-  render();
+  hintCell=-1;render();
   clearTimeout(cpuTimer);
   var g=games.cpu;
   if(mode==="cpu"&&g.turn==="O"&&!result(g.board,g.n)){
@@ -565,6 +585,10 @@ $("roundBtn").addEventListener("click",function(){
   if(mode!=="online"){undo[mode]=[];games[mode]=nextRound(g);changed();return;}
   if(!result(g.board,g.n)||net.writing)return;
   commit(nextRound(g));
+});
+$("hintBtn").addEventListener("click",function(){
+  var g=games.cpu;if(mode!=="cpu"||g.turn!=="X"||result(g.board,g.n))return;
+  hintCell=hintChoice(g);render();
 });
 $("undoBtn").addEventListener("click",function(){
   if(mode==="online"||!undo[mode].length)return;

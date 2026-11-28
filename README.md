@@ -5,6 +5,7 @@ A calm, minimalist tic tac toe that installs to your phone's home screen and wor
 **Play it:** https://dvsalt.github.io/quiet-tic-tac-toe/
 
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
+- A Hint button that shows a good move when you play the computer
 - 3 × 3, 4 × 4 and 5 × 5 boards (four in a row wins on the larger ones)
 - Endless play, Best of 3 or Best of 5
 - Optional turn timer and soft sounds
@@ -29,8 +30,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v2`
-to `qttt-v3`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v3`
+to `qttt-v4`) so installed copies drop their old files.
 
 ## Files
 
