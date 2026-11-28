@@ -1,6 +1,6 @@
 # Quiet Tic Tac Toe
 
-A calm, minimalist set of board games (tic tac toe and the three sizes of Malagasy fanorona) that installs to your phone's home screen and works offline.
+A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy fanorona, and katro) that installs to your phone's home screen and works offline.
 
 **Play it:** https://dvsalt.github.io/quiet-tic-tac-toe/
 
@@ -9,6 +9,7 @@ A calm, minimalist set of board games (tic tac toe and the three sizes of Malaga
   - Fanoron-telo: place three pieces each, then move them along the lines to make three in a row
   - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
   - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
+  - Katro: the Betsileo sowing game on 6 × 6 pits
 - A full screen landscape mode for the wide Fanoron-tsivy board
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
@@ -31,6 +32,22 @@ A calm, minimalist set of board games (tic tac toe and the three sizes of Malaga
 - You win by capturing every enemy piece. The same position three times, or 50 turns without a
   capture, is a draw.
 
+## Katro rules used here
+
+- Each side owns three rows of six pits, with two seeds in every pit to start.
+- On your turn, lift all the seeds from a pit in your outermost row that still has seeds, and sow
+  them one by one around your own three rows (outer row, back along the middle row, then the
+  inner row), in either direction.
+- If the last seed lands in an empty pit, the move ends.
+- If it lands in a pit that already had seeds, lift them all and sow on.
+- The exception is a capture: if that pit is in your innermost row that has seeds, and the pit
+  facing it in the other side's innermost row with seeds is not empty, you take those seeds and
+  sow them on together with your own.
+- A side with no seeds left has lost. The same position three times is a draw.
+
+These follow the rules recorded by Alex de Voogt as given on Mancala World; other write-ups differ
+on when a capture happens.
+
 ## Install it on a phone
 
 Open the link above in your browser, then use the browser menu:
@@ -49,8 +66,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v9`
-to `qttt-v10`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v10`
+to `qttt-v11`) so installed copies drop their old files.
 
 ## Files
 
