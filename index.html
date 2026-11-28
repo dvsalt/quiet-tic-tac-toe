@@ -111,17 +111,18 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .board.wide{width:100%}
 /* katro pits */
 .board.katro .cell{margin:7%;border-radius:50%;background:var(--surface);
-  box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .25s,background .25s,transform .15s,opacity .25s}
+  box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .3s,background .25s,transform .3s var(--ease),opacity .3s}
 .kpit{position:absolute;inset:0;border-radius:50%;pointer-events:none;transition:opacity .25s}
 .kpit i{position:absolute;width:25%;height:25%;margin:-12.5% 0 0 -12.5%;border-radius:50%;
   background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.6),rgba(255,255,255,0) 46%),currentColor;
   box-shadow:0 1px 2px rgba(0,0,0,.28);transition:left .28s var(--ease),top .28s var(--ease)}
-.kpit i.new{animation:pop .3s var(--ease)}
+.kpit i.new{animation:settle .5s var(--ease)}
+@keyframes settle{from{transform:translateY(-80%) scale(.7);opacity:0}}
 .kbadge{position:absolute;top:-12%;right:-12%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--bg);
   font:600 11px/18px var(--body);font-style:normal;font-variant-numeric:tabular-nums;text-align:center;pointer-events:none}
 .khand{position:absolute;z-index:3;width:30px;height:30px;margin:-34px 0 0 -15px;border-radius:50% 50% 50% 50%;background:var(--ink);color:var(--bg);
   display:grid;place-items:center;font:600 13px var(--body);font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.25);
-  opacity:0;transform:scale(.6);transition:left 120ms linear,top 120ms linear,opacity .2s,transform .2s}
+  opacity:0;transform:scale(.6);transition:left 120ms cubic-bezier(.45,0,.2,1),top 120ms cubic-bezier(.45,0,.2,1),opacity .2s,transform .2s}
 .khand.on{opacity:.95;transform:none}
 .khand::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-4px;background:var(--ink);transform:rotate(45deg);border-radius:1px}
 .board.katro .cell.zero{opacity:.55}
@@ -132,8 +133,15 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .board.katro .cell.ktarget::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-right:2.5px solid var(--ink);border-top:2.5px solid var(--ink);
   transform:rotate(var(--rot,0deg)) translateX(13px) rotate(45deg);pointer-events:none}
 .board.katro .cell.ktarget .kpit{opacity:.35}
-.board.katro .cell.khot{transform:scale(1.14);box-shadow:inset 0 0 0 2px var(--muted)}
-.board.katro .cell.klift{transform:scale(.86)}
+.board.katro .cell.khot{transform:scale(1.05)}
+.board.katro .cell.ktrail{animation:trail var(--trail,2s) ease-out}
+@keyframes trail{from{box-shadow:inset 0 0 0 2.5px var(--muted)}to{box-shadow:inset 0 0 0 2.5px transparent}}
+.board.katro .cell.kglow{box-shadow:inset 0 0 0 3px var(--ink),0 0 16px var(--muted);transform:scale(1.07);opacity:1}
+.kfly{position:absolute;z-index:3;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--body);color:var(--bg);
+  pointer-events:none;opacity:0;box-shadow:0 3px 8px rgba(0,0,0,.25);transition:left 300ms cubic-bezier(.45,0,.2,1),top 300ms cubic-bezier(.45,0,.2,1),opacity .25s}
+.kfly.north{background:var(--o)} .kfly.south{background:var(--x)}
+.kfly.on{opacity:1}
+.board.katro .cell.klift{transform:scale(.93)}
 .board.katro .cell.kcap{transform:scale(.82);box-shadow:inset 0 0 0 3px var(--ink)}
 .board.katro .cell.hint::after{inset:-6%}
 .board.fano .grid line{stroke-width:2;vector-effect:non-scaling-stroke}
@@ -404,10 +412,11 @@ var boardEl=$("board"), winLine=$("winLine"), lobby=$("lobby");
 var NS="http://www.w3.org/2000/svg";
 
 /* ---------- settings (one viewer's conveniences) ---------- */
-var settings={game:"ttt",kboard:"2x6",level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
+var settings={game:"ttt",kboard:"2x6",pace:"calm",level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
 if(["ttt","telo","dimy","sivy","katro"].indexOf(settings.game)<0)settings.game="ttt";
 if(["2x6","2x8","3x6"].indexOf(settings.kboard)<0)settings.kboard="2x6";
+if(["calm","normal","quick"].indexOf(settings.pace)<0)settings.pace="calm";
 if([3,4,5].indexOf(settings.n)<0)settings.n=3;
 if([0,3,5].indexOf(settings.match)<0)settings.match=0;
 if([0,10,20].indexOf(settings.timer)<0)settings.timer=0;
@@ -703,8 +712,9 @@ function kPlay(b0,side,hole,dir,k,frames){ /* returns the board after the whole 
       var orank=kEdge(b,opp,true,k);
       if(orank>=0){var t=kRowAt(orank,opp,k)*k.C+cur%k.C;if(b[t])target=t;}
     }
+    if(target>=0&&frames)frames.push({b:kEnc(b),hot:cur,glow:target,hand:0});
     hand=b[cur];b[cur]=0;
-    if(target>=0){hand+=b[target];b[target]=0;if(frames)frames.push({b:kEnc(b),hot:cur,cap:target,hand:hand});}
+    if(target>=0){var took=b[target];hand+=took;b[target]=0;if(frames)frames.push({b:kEnc(b),hot:cur,cap:target,took:took,hand:hand});}
     else if(frames)frames.push({b:kEnc(b),hot:cur,lift:true,hand:hand});
   }
   return b;
@@ -908,7 +918,7 @@ function sfx(prev,next){
 /* ---------- board rendering ---------- */
 var cells=[], shown=[], builtKey="";
 function build(g){
-  var old=$("khand");if(old)old.remove();
+  var old=$("khand");if(old)old.remove();old=$("kfly");if(old)old.remove();
   var fano=isFano(g),telo=g.game==="telo",katro=g.game==="katro",cols=g.cols,rows=g.rows,W=fano||katro?cols*100:300,H=fano||katro?rows*100:300;
   cells.forEach(function(c){c.remove()});cells=[];shown=[];builtKey=g.game+cols+"x"+rows;
   boardEl.classList.toggle("telo",telo||fano);boardEl.classList.toggle("fano",fano);boardEl.classList.toggle("katro",katro);boardEl.classList.toggle("wide",cols>rows);
@@ -942,27 +952,45 @@ function build(g){
     }
     boardEl.appendChild(c);cells.push(c);shown.push(".");
   })(i);}
-  if(katro){var hand=document.createElement("div");hand.className="khand";hand.id="khand";boardEl.appendChild(hand);}
+  if(katro){
+    var hand=document.createElement("div");hand.className="khand";hand.id="khand";boardEl.appendChild(hand);
+    var fly=document.createElement("div");fly.className="kfly";fly.id="kfly";boardEl.appendChild(fly);
+  }
   winLine.classList.remove("on");
 }
 /* ---- katro board ---- */
-function stopK(){if(kAnim){clearInterval(kAnim.timer);kAnim=null;}}
-function beginK(g){ /* play the sowing of the move that produced g, one seed at a time */
+/* how long each kind of step is shown, in ms, and the rest before the computer replies */
+var PACE={calm:{step:340,lift:520,glow:480,cap:900,rest:1000},normal:{step:210,lift:300,glow:280,cap:540,rest:700},quick:{step:95,lift:130,glow:120,cap:240,rest:520}};
+function stopK(){
+  if(!kAnim)return;
+  clearTimeout(kAnim.timer);kAnim=null;
+  cells.forEach(function(c){c.classList.remove("ktrail","kglow")});
+  var f=$("kfly");if(f)f.classList.remove("on");
+}
+function beginK(g){ /* play the sowing of the move that produced g, one marble at a time, never skipping a pit */
   stopK();
   if(!lastK||lastK.key!==g.board+g.turn||!lastK.frames.length)return;
   var fr=lastK.frames;lastK=null;
-  if(fr.length>110){var keep=[],stepK=Math.ceil(fr.length/110);for(var i=0;i<fr.length;i++)if(i%stepK===0||fr[i].cap!==undefined||i===fr.length-1)keep.push(fr[i]);fr=keep;}
-  var per=Math.max(38,Math.min(190,Math.round(3200/fr.length)));
   if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;
-  kAnim={key:g.board+g.turn,frames:fr,idx:0,per:per,timer:setInterval(function(){
-    var c=current();
-    if(!kAnim||!c||kAnim.key!==c.board+c.turn){stopK();return;}
-    kAnim.idx++;
-    if(kAnim.idx>=kAnim.frames.length){stopK();render();return;}
-    paintKatro(c,false);
-  },per)};
+  var p=PACE[settings.pace]||PACE.calm,total=0;
+  var dur=fr.map(function(f){var d=f.glow!==undefined?p.glow:f.cap!==undefined?p.cap:f.lift?p.lift:p.step;total+=d;return d;});
+  if(total>26000){var q=26000/total;dur=dur.map(function(d){return Math.max(55,Math.round(d*q))});} /* a very long chain quickens, but still visits every pit */
+  boardEl.style.setProperty("--trail",Math.round(p.step*6)+"ms");
+  kAnim={key:g.board+g.turn,frames:fr,dur:dur,idx:0,born:performance.now(),marked:-1,flown:-1,timer:setTimeout(tickK,dur[0])};
 }
-function kLeft(){return kAnim?(kAnim.frames.length-kAnim.idx)*kAnim.per:0}
+function tickK(){
+  var c=current();
+  if(!kAnim||!c||kAnim.key!==c.board+c.turn){stopK();return;}
+  kAnim.idx++;
+  if(kAnim.idx>=kAnim.frames.length){stopK();render();return;}
+  paintKatro(c,false);
+  kAnim.timer=setTimeout(tickK,kAnim.dur[kAnim.idx]);
+}
+function kShown(g,m){ /* marbles on a side as currently drawn, so the tally does not give the move away */
+  var f=kAnim&&kAnim.key===g.board+g.turn?kAnim.frames[kAnim.idx]:null;
+  return kSeeds(kDec(f?f.b:g.board),m,K(g));
+}
+function kLeft(){var t=0;if(kAnim)for(var i=kAnim.idx;i<kAnim.dur.length;i++)t+=kAnim.dur[i];return t;}
 var KPOS=[[],[[50,50]],[[35,50],[65,50]],[[50,34],[34,63],[66,63]],[[35,35],[65,35],[35,65],[65,65]],
   [[30,30],[70,30],[50,50],[30,70],[70,70]],[[25,37],[50,37],[75,37],[25,64],[50,64],[75,64]],
   [[50,50],[78,50],[64,74],[36,74],[22,50],[36,26],[64,26]]];
@@ -987,7 +1015,8 @@ function paintKatro(g,canPlay,still){
     var cell=cells[i],n=b[i];
     setPit(cell,n,!!frame);
     cell.classList.toggle("zero",!n);
-    cell.disabled=!canPlay||!!r||!!frame;
+    cell.disabled=!frame&&(!canPlay||!!r); /* while sowing, a tap anywhere skips to the result */
+    cell.classList.toggle("kglow",!!frame&&frame.glow===i);
     cell.toggleAttribute("data-ok",live&&(sel>=0&&start[sel]?next[i]!==undefined||!!start[i]:!!start[i]));
     cell.classList.toggle("kcan",live&&!!start[i]&&sel!==i);
     cell.classList.toggle("ksel",live&&sel===i);
@@ -1001,15 +1030,28 @@ function paintKatro(g,canPlay,still){
     cell.classList.toggle("from",!!hintMove&&hintMove.from===i&&live);
     cell.setAttribute("aria-label",(i<k.half?nameOf(g,"O"):nameOf(g,"X"))+" pit, row "+(Math.floor(i/k.C)+1)+", column "+(i%k.C+1)+": "+n+" seeds");
   }
-  /* the hand: glides from pit to pit, carrying the seeds still to be sown */
-  var hand=$("khand");
+  ["X","O"].forEach(function(m){var ct=$("who"+m).lastChild;if(ct&&ct.className==="ct")ct.textContent=" · "+kSeeds(b,m,k);});
+  /* the hand: glides from pit to pit, carrying the marbles still to be sown */
+  var hand=$("khand"),fly=$("kfly"),at=function(el,i){el.style.left=((i%k.C+.5)/k.C*100)+"%";el.style.top=((Math.floor(i/k.C)+.5)/k.rows*100)+"%";};
   if(hand){
     if(frame){
-      hand.style.transitionDuration=(frame===kAnim.frames[0]?0:kAnim.per)+"ms";
-      hand.style.left=((frame.hot%k.C+.5)/k.C*100)+"%";hand.style.top=((Math.floor(frame.hot/k.C)+.5)/k.rows*100)+"%";
+      var ms=kAnim.dur[kAnim.idx];
+      hand.style.transitionDuration=(kAnim.idx===0?0:Math.round(ms*.72))+"ms";
+      at(hand,frame.hot);
       hand.textContent=frame.hand>0?String(frame.hand):"";
       hand.classList.toggle("on",frame.hand>0);
-    }else hand.classList.remove("on");
+      if(kAnim.marked!==kAnim.idx){ /* the trail: each pit the hand visits glows, then fades behind it */
+        kAnim.marked=kAnim.idx;
+        var tc=cells[frame.hot];tc.classList.remove("ktrail");void tc.offsetWidth;tc.classList.add("ktrail");
+      }
+      if(fly&&frame.cap!==undefined&&kAnim.flown!==kAnim.idx){ /* captured marbles cross the line to the hand */
+        kAnim.flown=kAnim.idx;
+        fly.style.transitionDuration="0ms";at(fly,frame.cap);fly.textContent=String(frame.took);
+        fly.className="kfly on "+(frame.cap<k.half?"north":"south");
+        void fly.offsetWidth;
+        fly.style.transitionDuration=Math.round(ms*.7)+"ms";at(fly,frame.hot);
+      }else if(fly&&frame.cap===undefined)fly.classList.remove("on");
+    }else{hand.classList.remove("on");if(fly)fly.classList.remove("on");}
   }
   winLine.classList.remove("on");
 }
@@ -1136,7 +1178,7 @@ function paintScore(g,idle){
   ["X","O"].forEach(function(m){
     var el=$("who"+m),a=document.createElement("span"),b=document.createElement("span"),nme=nameOf(g,m);
     a.className="nm";b.className="ct";a.textContent=nme;
-    b.textContent=g.game==="katro"?" · "+gSeeds(g,m):fano?" · "+count(g.board,m):ttt&&(me===m||nme!==m)?" · "+m:"";
+    b.textContent=g.game==="katro"?" · "+kShown(g,m):fano?" · "+count(g.board,m):ttt&&(me===m||nme!==m)?" · "+m:"";
     el.textContent="";el.appendChild(a);el.appendChild(b);
   });
 }
@@ -1262,7 +1304,7 @@ function render(still){
       if(mode==="local"||(mode==="online"&&!me))main=who+" to sow";
       if(kAnim){var sower=nameOf(g,other(g.turn));main=sower==="You"?"Sowing":sower+" is sowing";}
       var kk=K(g),krank=Math.max(0,kEdge(kDec(g.board),g.turn,false,kk)),krow=krank===0?"outer":krank===kk.R-1?"inner":"middle";
-      sub=kAnim?"":!canPlay?(mode==="online"&&!me?"You are watching this game":"")
+      sub=kAnim?"Tap the board to skip":!canPlay?(mode==="online"&&!me?"You are watching this game":"")
          :sel>=0?"Tap an arrow to choose the direction"
          :"Tap a marked pit in your "+krow+" row";
     }
@@ -1330,7 +1372,7 @@ function changed(){
       else if(c.game!=="telo")nx=applyMove(c,cpuChoice(c));
       else{var mv=teloCpu(c);nx=mv?applyTelo(c,mv.from,mv.to):Object.assign({},c,{turn:"X"});}
       sfx(c,nx);games.cpu=nx;beginK(nx);changed();cpuDoneAt=performance.now();
-    },520+kLeft());
+    },(g.game==="katro"?(PACE[settings.pace]||PACE.calm).rest:520)+kLeft());
   }
 }
 function fanoTap(g,i){
@@ -1369,11 +1411,15 @@ function step(g,i){ /* the next state, or null when the tap only changed the sel
   if(sel>=0&&g.board[i]==="."&&ADJ[sel].indexOf(i)>=0){var f=sel;sel=-1;return applyTelo(g,f,i);}
   return null;
 }
+boardEl.parentNode.addEventListener("click",function(e){ /* tap during sowing: jump to the result */
+  if(kAnim&&e.timeStamp>kAnim.born){stopK();changed();}
+});
 function wrongTap(){ /* shake the board and pulse what can be tapped */
   nudge();boardEl.classList.remove("flash");void boardEl.offsetWidth;boardEl.classList.add("flash");
   clearTimeout(flashT);flashT=setTimeout(function(){boardEl.classList.remove("flash")},600);
 }
 function play(i,e){
+  if(kAnim)return; /* sowing in progress: the board's own tap handler skips it */
   var g=current();if(!g||res(g))return;
   /* a tap made while the computer was still thinking was aimed at the old position: drop it */
   if(e&&e.isTrusted&&e.timeStamp&&e.timeStamp<cpuDoneAt)return;
@@ -1481,6 +1527,7 @@ var ROWS=[
   {key:"level",label:"Computer level",opts:[["easy","Easy"],["medium","Medium"],["hard","Unbeatable"]]},
   {key:"n",label:"Board",rule:true,only:"ttt",opts:[[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]]},
   {key:"kboard",label:"Katro board",rule:true,only:"katro",opts:[["2x6","2 rows · 6 pits"],["2x8","2 rows · 8 pits"],["3x6","3 rows · 6 pits"]]},
+  {key:"pace",label:"Sowing pace",only:"katro",opts:[["calm","Calm"],["normal","Normal"],["quick","Quick"]]},
   {key:"match",label:"Match",rule:true,opts:[[0,"Endless"],[3,"Best of 3"],[5,"Best of 5"]]},
   {key:"timer",label:"Turn timer",rule:true,opts:[[0,"Off"],[10,"10 s"],[20,"20 s"]]},
   {key:"sound",label:"Sound",opts:[[0,"Off"],[1,"On"]]}
