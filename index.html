@@ -110,20 +110,31 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 @keyframes out{to{transform:scale(.3);opacity:0}}
 .board.wide{width:100%}
 /* katro pits */
-.board.katro .cell{margin:7%;border-radius:50%;background:var(--surface);font-family:var(--display);font-size:19px;font-variant-numeric:tabular-nums;color:var(--ink);
+.board.katro .cell{margin:7%;border-radius:50%;background:var(--surface);
   box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .25s,background .25s,transform .15s,opacity .25s}
-.board.katro .cell b{font-weight:400;pointer-events:none}
+.kpit{position:absolute;inset:0;border-radius:50%;pointer-events:none;transition:opacity .25s}
+.kpit i{position:absolute;width:25%;height:25%;margin:-12.5% 0 0 -12.5%;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.6),rgba(255,255,255,0) 46%),currentColor;
+  box-shadow:0 1px 2px rgba(0,0,0,.28);transition:left .28s var(--ease),top .28s var(--ease)}
+.kpit i.new{animation:pop .3s var(--ease)}
+.kbadge{position:absolute;top:-12%;right:-12%;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--bg);
+  font:600 11px/18px var(--body);font-style:normal;font-variant-numeric:tabular-nums;text-align:center;pointer-events:none}
+.khand{position:absolute;z-index:3;width:30px;height:30px;margin:-34px 0 0 -15px;border-radius:50% 50% 50% 50%;background:var(--ink);color:var(--bg);
+  display:grid;place-items:center;font:600 13px var(--body);font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 4px 10px rgba(0,0,0,.25);
+  opacity:0;transform:scale(.6);transition:left 120ms linear,top 120ms linear,opacity .2s,transform .2s}
+.khand.on{opacity:.95;transform:none}
+.khand::after{content:"";position:absolute;left:50%;bottom:-5px;width:8px;height:8px;margin-left:-4px;background:var(--ink);transform:rotate(45deg);border-radius:1px}
 .board.katro .cell.zero{opacity:.55}
 .board.katro .cell.north{color:var(--o)} .board.katro .cell.south{color:var(--x)}
 .board.katro .cell.kcan{box-shadow:inset 0 0 0 2px currentColor}
-.board.katro .cell.ksel{background:var(--ink)} .board.katro .cell.ksel b{color:var(--bg)}
+.board.katro .cell.ksel{box-shadow:inset 0 0 0 3px var(--ink);transform:scale(1.07)}
 .board.katro .cell.ktarget{box-shadow:inset 0 0 0 2px var(--ink);opacity:1}
 .board.katro .cell.ktarget::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-right:2.5px solid var(--ink);border-top:2.5px solid var(--ink);
   transform:rotate(var(--rot,0deg)) translateX(13px) rotate(45deg);pointer-events:none}
-.board.katro .cell.ktarget b{opacity:.45}
+.board.katro .cell.ktarget .kpit{opacity:.35}
 .board.katro .cell.khot{transform:scale(1.14);box-shadow:inset 0 0 0 2px var(--muted)}
 .board.katro .cell.klift{transform:scale(.86)}
-.board.katro .cell.kcap{transform:scale(.8);background:var(--ink)}
+.board.katro .cell.kcap{transform:scale(.82);box-shadow:inset 0 0 0 3px var(--ink)}
 .board.katro .cell.hint::after{inset:-6%}
 .board.fano .grid line{stroke-width:2;vector-effect:non-scaling-stroke}
 .board.fano .cell.sel::before,.board.fano .cell.from::before{inset:-4%}
@@ -393,9 +404,10 @@ var boardEl=$("board"), winLine=$("winLine"), lobby=$("lobby");
 var NS="http://www.w3.org/2000/svg";
 
 /* ---------- settings (one viewer's conveniences) ---------- */
-var settings={game:"ttt",level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
+var settings={game:"ttt",kboard:"2x6",level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
 if(["ttt","telo","dimy","sivy","katro"].indexOf(settings.game)<0)settings.game="ttt";
+if(["2x6","2x8","3x6"].indexOf(settings.kboard)<0)settings.kboard="2x6";
 if([3,4,5].indexOf(settings.n)<0)settings.n=3;
 if([0,3,5].indexOf(settings.match)<0)settings.match=0;
 if([0,10,20].indexOf(settings.timer)<0)settings.timer=0;
@@ -437,9 +449,8 @@ function dead(g){
 }
 function res(g){
   if(g.game==="katro"){
-    var kb=kDec(g.board);
-    if(!kSeeds(kb,"O"))return{mark:"X",line:null};
-    if(!kSeeds(kb,"X"))return{mark:"O",line:null};
+    if(!gSeeds(g,"O"))return{mark:"X",line:null};
+    if(!gSeeds(g,"X"))return{mark:"O",line:null};
     return g.drawn?{mark:"D",line:null,rep:true}:null;
   }
   if(isFano(g)){
@@ -633,69 +644,74 @@ function fanoCpu(g){
   return fanoThink(g,"O",settings.thinkMs||500);
 }
 function empty(n){return new Array(n*n+1).join(".")}
-/* ---------- katro: the Betsileo sowing game, 6 x 6 pits, two seeds in each ----------
-   X owns the three bottom rows, O the three top rows. A move lifts the seeds from a pit in
-   your outermost row that still has seeds and sows them one by one around your own rows:
-   along the outer row, back along the middle row, then along the inner row, in either
-   direction. Ending in an empty pit ends the move. Ending in a pit that already had seeds
-   lifts them all and sows on, unless that pit is in your innermost row with seeds and faces
-   seeds in the other side's innermost row with seeds: then those are captured and sown on
-   together with your own. A side with no seeds left has lost. */
-FANO.katro={cols:6,rows:6};
-var KORD=(function(){
-  var row=function(r,rev){var a=[];for(var c=0;c<6;c++)a.push(r*6+(rev?5-c:c));return a;};
-  var s0=row(5,false).concat(row(4,true),row(3,false)), s1=row(5,true).concat(row(4,false),row(3,true));
-  var flip=function(a){return a.map(function(i){return 35-i})};
-  return{X:[s0,s1],O:[flip(s0),flip(s1)]};
-})();
-function kStart(){return new Array(37).join("2")}
+/* ---------- katro: a Malagasy sowing game, two seeds in every pit ----------
+   X owns the bottom rows, O the top rows (two or three rows each). A move lifts the seeds
+   from a pit in your outermost row that still has seeds and sows them one by one around your
+   own rows, in either direction. Ending in an empty pit ends the move. Ending in a pit that
+   already had seeds lifts them all and sows on, unless that pit is in your innermost row with
+   seeds and faces seeds in the other side's innermost row with seeds: then those are captured
+   and sown on together with your own. A side with no seeds left has lost. */
+var KBOARD={"2x6":{cols:6,rows:4},"2x8":{cols:8,rows:4},"3x6":{cols:6,rows:6}};
+var kCache={};
+function kDim(cols,rows){ /* sizes and the two sowing paths of each side for one board */
+  var key=cols+"x"+rows;if(kCache[key])return kCache[key];
+  var R=rows/2,N=cols*rows,a0=[],a1=[];
+  for(var rank=0;rank<R;rank++){var r=rows-1-rank;
+    for(var c=0;c<cols;c++){a0.push(r*cols+(rank%2?cols-1-c:c));a1.push(r*cols+(rank%2?c:cols-1-c));}}
+  var flip=function(a){return a.map(function(i){return N-1-i})};
+  return kCache[key]={C:cols,rows:rows,R:R,N:N,half:N/2,total:2*N,ord:{X:[a0,a1],O:[flip(a0),flip(a1)]}};
+}
+function K(g){return kDim(g.cols,g.rows)}
+function kStart(len){return new Array(len+1).join("2")}
 function kDec(s){var a=[];for(var i=0;i<s.length;i++)a.push(s.charCodeAt(i)-48);return a;}
 function kEnc(a){var s="";for(var i=0;i<a.length;i++)s+=String.fromCharCode(48+a[i]);return s;}
-function kOk(v){
-  if(typeof v!=="string"||v.length!==36)return false;
-  var t=0;for(var i=0;i<36;i++){var n=v.charCodeAt(i)-48;if(n<0||n>72)return false;t+=n;}
-  return t===72;
+function kOk(v,k){
+  if(typeof v!=="string"||v.length!==k.N)return false;
+  var t=0;for(var i=0;i<k.N;i++){var n=v.charCodeAt(i)-48;if(n<0||n>k.total)return false;t+=n;}
+  return t===k.total;
 }
-function kRank(i,side){var r=Math.floor(i/6);return side==="X"?5-r:r} /* 0 outer, 1 middle, 2 inner */
-function kRowAt(rank,side){return side==="X"?5-rank:rank}
-function kSeeds(b,side){var t=0,from=side==="X"?18:0;for(var i=from;i<from+18;i++)t+=b[i];return t;}
-function kEdge(b,side,inner){ /* the outermost (or innermost) row that still has seeds; -1 if none */
-  for(var k=0;k<3;k++){var rank=inner?2-k:k,r=kRowAt(rank,side);
-    for(var c=0;c<6;c++)if(b[r*6+c])return rank;}
+function kRank(i,side,k){var r=Math.floor(i/k.C);return side==="X"?k.rows-1-r:r} /* 0 is the outer row */
+function kRowAt(rank,side,k){return side==="X"?k.rows-1-rank:rank}
+function kSeeds(b,side,k){var t=0,from=side==="X"?k.half:0;for(var i=from;i<from+k.half;i++)t+=b[i];return t;}
+function kEdge(b,side,inner,k){ /* the outermost (or innermost) row that still has seeds; -1 if none */
+  for(var j=0;j<k.R;j++){var rank=inner?k.R-1-j:j,r=kRowAt(rank,side,k);
+    for(var c=0;c<k.C;c++)if(b[r*k.C+c])return rank;}
   return -1;
 }
-function kMoves(b,side){
-  var rank=kEdge(b,side,false),ms=[];if(rank<0)return ms;
-  var r=kRowAt(rank,side);
-  for(var c=0;c<6;c++)if(b[r*6+c]){ms.push({hole:r*6+c,dir:0});ms.push({hole:r*6+c,dir:1});}
+function kMoves(b,side,k){
+  var rank=kEdge(b,side,false,k),ms=[];if(rank<0)return ms;
+  var r=kRowAt(rank,side,k);
+  for(var c=0;c<k.C;c++)if(b[r*k.C+c]){ms.push({hole:r*k.C+c,dir:0});ms.push({hole:r*k.C+c,dir:1});}
   return ms;
 }
-function kNext(side,hole,dir){var o=KORD[side][dir];return o[(o.indexOf(hole)+1)%18]}
-function kPlay(b0,side,hole,dir,frames){ /* returns the board after the whole move */
-  var b=b0.slice(),o=KORD[side][dir],pos=o.indexOf(hole),opp=side==="X"?"O":"X",hand=b[hole],sown=0,cur=hole;
+function kNext(side,hole,dir,k){var o=k.ord[side][dir];return o[(o.indexOf(hole)+1)%k.half]}
+function gSeeds(g,side){return kSeeds(kDec(g.board),side,K(g))}
+function gMoves(g){return kMoves(kDec(g.board),g.turn,K(g))}
+function kPlay(b0,side,hole,dir,k,frames){ /* returns the board after the whole move */
+  var b=b0.slice(),o=k.ord[side][dir],pos=o.indexOf(hole),opp=side==="X"?"O":"X",hand=b[hole],sown=0,cur=hole;
   b[hole]=0;
-  if(frames)frames.push({b:kEnc(b),hot:hole,lift:true});
+  if(frames)frames.push({b:kEnc(b),hot:hole,lift:true,hand:hand});
   while(hand>0){
     while(hand>0){
-      pos=(pos+1)%18;cur=o[pos];b[cur]++;hand--;sown++;
-      if(frames)frames.push({b:kEnc(b),hot:cur});
+      pos=(pos+1)%k.half;cur=o[pos];b[cur]++;hand--;sown++;
+      if(frames)frames.push({b:kEnc(b),hot:cur,hand:hand});
     }
     if(b[cur]===1)break;                        /* landed in an empty pit: the move ends */
     if(sown>2500)break;                         /* a sowing that never settles is stopped here */
     var target=-1;
-    if(kRank(cur,side)===kEdge(b,side,true)){
-      var orank=kEdge(b,opp,true);
-      if(orank>=0){var t=kRowAt(orank,opp)*6+cur%6;if(b[t])target=t;}
+    if(kRank(cur,side,k)===kEdge(b,side,true,k)){
+      var orank=kEdge(b,opp,true,k);
+      if(orank>=0){var t=kRowAt(orank,opp,k)*k.C+cur%k.C;if(b[t])target=t;}
     }
     hand=b[cur];b[cur]=0;
-    if(target>=0){hand+=b[target];b[target]=0;if(frames)frames.push({b:kEnc(b),hot:cur,cap:target});}
-    else if(frames)frames.push({b:kEnc(b),hot:cur,lift:true});
+    if(target>=0){hand+=b[target];b[target]=0;if(frames)frames.push({b:kEnc(b),hot:cur,cap:target,hand:hand});}
+    else if(frames)frames.push({b:kEnc(b),hot:cur,lift:true,hand:hand});
   }
   return b;
 }
 var lastK=null; /* the frames of the move just made, for the sowing animation */
 function applyKatro(g,hole,dir){
-  var frames=[],b=kPlay(kDec(g.board),g.turn,hole,dir,frames),nx=Object.assign({},g,{board:kEnc(b),turn:other(g.turn)});
+  var frames=[],b=kPlay(kDec(g.board),g.turn,hole,dir,K(g),frames),nx=Object.assign({},g,{board:kEnc(b),turn:other(g.turn)});
   var key=nx.board+nx.turn,times=1;
   for(var i=0;i<g.seen.length;i++)if(g.seen[i]===key)times++;
   nx.seen=g.seen.concat([key]).slice(-60);
@@ -705,16 +721,16 @@ function applyKatro(g,hole,dir){
 }
 /* Looks ahead for `side`, deepening until the time runs out. Returns {hole,dir} or null. */
 function kThink(g,side,ms,maxDepth){
-  var deadline=Date.now()+ms,nodes=0,root=kMoves(kDec(g.board),side);
+  var k=K(g),deadline=Date.now()+ms,nodes=0,root=kMoves(kDec(g.board),side,k);
   if(!root.length)return null;
   function nega(b,turn,d,alpha,beta){
     if((++nodes&63)===0&&Date.now()>deadline)throw 0;
-    var own=kSeeds(b,turn),opp=72-own;
+    var own=kSeeds(b,turn,k),opp=k.total-own;
     if(!own)return -1000-d;
     if(!opp)return 1000+d;
     if(d<=0)return own-opp;
-    var ms=kMoves(b,turn),best=-Infinity,o=turn==="X"?"O":"X";
-    var kids=ms.map(function(m){var nb=kPlay(b,turn,m.hole,m.dir);return{b:nb,s:kSeeds(nb,turn)}});
+    var ms=kMoves(b,turn,k),best=-Infinity,o=turn==="X"?"O":"X";
+    var kids=ms.map(function(m){var nb=kPlay(b,turn,m.hole,m.dir,k);return{b:nb,s:kSeeds(nb,turn,k)}});
     kids.sort(function(p,q){return q.s-p.s});
     for(var i=0;i<kids.length;i++){
       var v=-nega(kids[i].b,o,d-1,-beta,-alpha);
@@ -723,13 +739,13 @@ function kThink(g,side,ms,maxDepth){
     return best;
   }
   var b0=kDec(g.board),opp=side==="X"?"O":"X",choice=null;
-  var kids=root.map(function(m){return{m:m,b:kPlay(b0,side,m.hole,m.dir)}});
+  var kids=root.map(function(m){return{m:m,b:kPlay(b0,side,m.hole,m.dir,k)}});
   try{
     for(var depth=1;depth<=(maxDepth||10);depth++){
       var best=-Infinity,top=[];
-      for(var k=0;k<kids.length;k++){
-        var v=-nega(kids[k].b,opp,depth-1,-Infinity,Infinity);
-        if(v>best){best=v;top=[kids[k].m];}else if(v===best)top.push(kids[k].m);
+      for(var j=0;j<kids.length;j++){
+        var v=-nega(kids[j].b,opp,depth-1,-Infinity,Infinity);
+        if(v>best){best=v;top=[kids[j].m];}else if(v===best)top.push(kids[j].m);
       }
       choice=top[Math.floor(Math.random()*top.length)];
       if(best>=1000)break;
@@ -738,16 +754,16 @@ function kThink(g,side,ms,maxDepth){
   return choice||root[0];
 }
 function katroCpu(g){
-  var ms=kMoves(kDec(g.board),"O");if(!ms.length)return null;
+  var ms=kMoves(kDec(g.board),"O",K(g));if(!ms.length)return null;
   if(settings.level==="easy")return ms[Math.floor(Math.random()*ms.length)];
   if(settings.level==="medium")return kThink(g,"O",250,2);
   return kThink(g,"O",settings.thinkMs||450);
 }
 
-function startBoard(game,n){return game==="katro"?kStart():FANO[game]?fanoStart(FANO[game].cols,FANO[game].rows):empty(n)}
+function startBoard(game,n,f){return game==="katro"?kStart(f.cols*f.rows):FANO[game]?fanoStart(FANO[game].cols,FANO[game].rows):empty(n)}
 function fresh(base){
-  var game=base?base.game:settings.game, f=FANO[game], n=f?0:game==="telo"?3:(base?base.n:settings.n);
-  return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:startBoard(game,n),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],
+  var game=base?base.game:settings.game, f=game==="katro"?(base?{cols:base.cols,rows:base.rows}:KBOARD[settings.kboard]):FANO[game], n=f?0:game==="telo"?3:(base?base.n:settings.n);
+  return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:startBoard(game,n,f),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],
     seen:[],drawn:false,why:"",chain:null,quiet:0,
     match:base?base.match:settings.match,timer:base?base.timer:settings.timer};
 }
@@ -761,13 +777,14 @@ function matchWinner(g){
 function nextRound(g){
   if(matchWinner(g))return Object.assign({},g,fresh(g));
   var s=other(g.starter);
-  return Object.assign({},g,{board:startBoard(g.game,g.n),starter:s,turn:s,round:g.round+1,seen:[],drawn:false,why:"",chain:null,quiet:0});
+  return Object.assign({},g,{board:startBoard(g.game,g.n,g),starter:s,turn:s,round:g.round+1,seen:[],drawn:false,why:"",chain:null,quiet:0});
 }
 function clean(d){ /* shared and saved data is untrusted: coerce to a valid game */
   if(!d||typeof d!=="object")return null;
   var game=["telo","dimy","sivy","katro"].indexOf(d.game)>=0?d.game:"ttt", f=FANO[game];
+  if(game==="katro"){f=KBOARD["2x6"];Object.keys(KBOARD).forEach(function(q){if(KBOARD[q].cols===d.cols&&KBOARD[q].rows===d.rows)f=KBOARD[q];});}
   var n=f?0:game==="telo"?3:[3,4,5].indexOf(d.n)>=0?d.n:3, len=f?f.cols*f.rows:n*n;
-  var okBoard=game==="katro"?kOk:function(v){return typeof v==="string"&&v.length===len&&/^[XO.]+$/.test(v)};
+  var okBoard=game==="katro"?function(v){return kOk(v,kDim(f.cols,f.rows))}:function(v){return typeof v==="string"&&v.length===len&&/^[XO.]+$/.test(v)};
   var num=function(v){return Number.isFinite(v)&&v>=0?Math.floor(v):0};
   var cell=function(v){return Number.isInteger(v)&&v>=0&&v<len};
   var log=Array.isArray(d.log)?d.log.slice(-20).filter(function(e){return e&&okBoard(e.b)&&/^[XOD]$/.test(e.w)})
@@ -775,7 +792,7 @@ function clean(d){ /* shared and saved data is untrusted: coerce to a valid game
   var seen=game!=="ttt"&&Array.isArray(d.seen)?d.seen.slice(-60).filter(function(k){return typeof k==="string"&&k.length===len+1&&(game==="katro"||/^[XO.]+$/.test(k))}):[];
   var c=d.chain,chain=f&&game!=="katro"&&c&&typeof c==="object"&&cell(c.at)&&Number.isInteger(c.dir)&&c.dir>=0&&c.dir<8&&Array.isArray(c.visited)
     ?{at:c.at,dir:c.dir,visited:c.visited.filter(cell).slice(0,40)}:null;
-  return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:okBoard(d.board)?d.board:startBoard(game,n),
+  return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:okBoard(d.board)?d.board:startBoard(game,n,f),
     turn:d.turn==="O"?"O":"X",starter:d.starter==="O"?"O":"X",
     sx:num(d.sx),so:num(d.so),sd:num(d.sd),round:num(d.round)||1,log:log,
     seen:seen,drawn:game!=="ttt"&&d.drawn===true,why:d.why==="quiet"?"quiet":d.why==="rep"?"rep":"",chain:chain,quiet:f?num(d.quiet):0,
@@ -873,7 +890,7 @@ function sfx(prev,next){
   if(next.game==="katro"){
     if(!prev||prev.board===next.board)return;
     var mover=other(next.turn);tone(mover==="X"?392:330,0,.22);
-    if(prev.board.length===36&&kSeeds(kDec(next.board),mover)>kSeeds(kDec(prev.board),mover))tone(mover==="X"?494:415,.09,.2);
+    if(prev.board.length===next.board.length&&gSeeds(next,mover)>kSeeds(kDec(prev.board),mover,K(next)))tone(mover==="X"?494:415,.09,.2);
     var kr=res(next);if(kr&&kr.mark==="D")tone(262,.2,.4);else if(kr){tone(523,.2,.3);tone(659,.34,.45);}
     return;
   }
@@ -891,7 +908,8 @@ function sfx(prev,next){
 /* ---------- board rendering ---------- */
 var cells=[], shown=[], builtKey="";
 function build(g){
-  var fano=isFano(g),telo=g.game==="telo",katro=g.game==="katro",cols=g.cols,rows=g.rows,W=fano?cols*100:300,H=fano?rows*100:300;
+  var old=$("khand");if(old)old.remove();
+  var fano=isFano(g),telo=g.game==="telo",katro=g.game==="katro",cols=g.cols,rows=g.rows,W=fano||katro?cols*100:300,H=fano||katro?rows*100:300;
   cells.forEach(function(c){c.remove()});cells=[];shown=[];builtKey=g.game+cols+"x"+rows;
   boardEl.classList.toggle("telo",telo||fano);boardEl.classList.toggle("fano",fano);boardEl.classList.toggle("katro",katro);boardEl.classList.toggle("wide",cols>rows);
   boardEl.style.aspectRatio=cols+" / "+rows;
@@ -912,14 +930,19 @@ function build(g){
   }else if(telo){ /* the fanorona board: pieces sit on the points where lines meet */
     [[50,50,250,50],[50,150,250,150],[50,250,250,250],[50,50,50,250],[150,50,150,250],[250,50,250,250],[50,50,250,250],[250,50,50,250]].forEach(line);
     for(var q=0;q<9;q++)node(50+100*(q%3),50+100*Math.floor(q/3),5);
-  }else if(katro)line([10,150,290,150]); /* the line between the two sides */
+  }else if(katro)line([14,H/2,W-14,H/2]); /* the line between the two sides */
   else for(var k=1;k<cols;k++){var p=300*k/cols;line([p,8,p,292]);line([8,p,292,p]);}
   for(var i=0;i<cols*rows;i++){(function(i){
     var c=document.createElement("button");c.type="button";c.className="cell";
     c.addEventListener("click",function(e){play(i,e)});
-    if(katro){c.classList.add(i<18?"north":"south");c.appendChild(document.createElement("b"));}
+    if(katro){ /* a pit: a bowl of marbles, and a badge with the count once they stop fitting */
+      c.classList.add(i<cols*rows/2?"north":"south");
+      var bowl=document.createElement("span"),badge=document.createElement("em");bowl.className="kpit";badge.className="kbadge";badge.hidden=true;
+      c.appendChild(bowl);c.appendChild(badge);
+    }
     boardEl.appendChild(c);cells.push(c);shown.push(".");
   })(i);}
+  if(katro){var hand=document.createElement("div");hand.className="khand";hand.id="khand";boardEl.appendChild(hand);}
   winLine.classList.remove("on");
 }
 /* ---- katro board ---- */
@@ -928,8 +951,8 @@ function beginK(g){ /* play the sowing of the move that produced g, one seed at 
   stopK();
   if(!lastK||lastK.key!==g.board+g.turn||!lastK.frames.length)return;
   var fr=lastK.frames;lastK=null;
-  if(fr.length>260){var keep=[],stepK=Math.ceil(fr.length/260);for(var i=0;i<fr.length;i++)if(i%stepK===0||fr[i].cap!==undefined||i===fr.length-1)keep.push(fr[i]);fr=keep;}
-  var per=Math.max(26,Math.min(120,Math.round(2000/fr.length)));
+  if(fr.length>110){var keep=[],stepK=Math.ceil(fr.length/110);for(var i=0;i<fr.length;i++)if(i%stepK===0||fr[i].cap!==undefined||i===fr.length-1)keep.push(fr[i]);fr=keep;}
+  var per=Math.max(38,Math.min(190,Math.round(3200/fr.length)));
   if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;
   kAnim={key:g.board+g.turn,frames:fr,idx:0,per:per,timer:setInterval(function(){
     var c=current();
@@ -940,17 +963,29 @@ function beginK(g){ /* play the sowing of the move that produced g, one seed at 
   },per)};
 }
 function kLeft(){return kAnim?(kAnim.frames.length-kAnim.idx)*kAnim.per:0}
+var KPOS=[[],[[50,50]],[[35,50],[65,50]],[[50,34],[34,63],[66,63]],[[35,35],[65,35],[35,65],[65,65]],
+  [[30,30],[70,30],[50,50],[30,70],[70,70]],[[25,37],[50,37],[75,37],[25,64],[50,64],[75,64]],
+  [[50,50],[78,50],[64,74],[36,74],[22,50],[36,26],[64,26]]];
+function setPit(cell,n,animate){ /* up to seven marbles; the badge carries the count from five up */
+  var bowl=cell.firstChild,badge=cell.lastChild,prev=cell._n|0,show=Math.min(n,7),have=bowl.childNodes.length;
+  while(have>show){bowl.removeChild(bowl.lastChild);have--;}
+  while(have<show){var m=document.createElement("i");if(animate&&n>prev)m.className="new";bowl.appendChild(m);have++;}
+  var pos=KPOS[show];
+  for(var j=0;j<show;j++){var st=bowl.childNodes[j].style;st.left=pos[j][0]+"%";st.top=pos[j][1]+"%";}
+  if(n>=5){if(badge.textContent!==String(n))badge.textContent=String(n);badge.hidden=false;}else badge.hidden=true;
+  cell._n=n;cell.dataset.n=n;
+}
 function paintKatro(g,canPlay,still){
   if(builtKey!==g.game+g.cols+"x"+g.rows)build(g);
-  var frame=kAnim&&kAnim.key===g.board+g.turn?kAnim.frames[kAnim.idx]:null;
+  var k=K(g),frame=kAnim&&kAnim.key===g.board+g.turn?kAnim.frames[kAnim.idx]:null;
   var b=kDec(frame?frame.b:g.board),r=res(g),live=canPlay&&!r&&!frame,start={},next={};
   if(live){
-    kMoves(kDec(g.board),g.turn).forEach(function(m){start[m.hole]=true});
-    if(sel>=0&&start[sel]){next[kNext(g.turn,sel,0)]=0;next[kNext(g.turn,sel,1)]=1;}
+    gMoves(g).forEach(function(m){start[m.hole]=true});
+    if(sel>=0&&start[sel]){next[kNext(g.turn,sel,0,k)]=0;next[kNext(g.turn,sel,1,k)]=1;}
   }
-  for(var i=0;i<36;i++){
-    var cell=cells[i],n=b[i],label=cell.firstChild;
-    if(label.textContent!==(n?String(n):""))label.textContent=n?String(n):"";
+  for(var i=0;i<k.N;i++){
+    var cell=cells[i],n=b[i];
+    setPit(cell,n,!!frame);
     cell.classList.toggle("zero",!n);
     cell.disabled=!canPlay||!!r||!!frame;
     cell.toggleAttribute("data-ok",live&&(sel>=0&&start[sel]?next[i]!==undefined||!!start[i]:!!start[i]));
@@ -958,13 +993,23 @@ function paintKatro(g,canPlay,still){
     cell.classList.toggle("ksel",live&&sel===i);
     var tgt=live&&next[i]!==undefined;
     cell.classList.toggle("ktarget",tgt);
-    if(tgt){var dx=i%6-sel%6,dy=Math.floor(i/6)-Math.floor(sel/6);cell.style.setProperty("--rot",(Math.atan2(dy,dx)*180/Math.PI)+"deg");}
+    if(tgt){var dx=i%k.C-sel%k.C,dy=Math.floor(i/k.C)-Math.floor(sel/k.C);cell.style.setProperty("--rot",(Math.atan2(dy,dx)*180/Math.PI)+"deg");}
     cell.classList.toggle("khot",!!frame&&frame.hot===i&&!frame.lift);
     cell.classList.toggle("klift",!!frame&&frame.hot===i&&!!frame.lift);
     cell.classList.toggle("kcap",!!frame&&frame.cap===i);
     cell.classList.toggle("hint",!!hintMove&&hintMove.to===i&&live);
     cell.classList.toggle("from",!!hintMove&&hintMove.from===i&&live);
-    cell.setAttribute("aria-label",(i<18?nameOf(g,"O"):nameOf(g,"X"))+" pit, row "+(Math.floor(i/6)+1)+", column "+(i%6+1)+": "+n+" seeds");
+    cell.setAttribute("aria-label",(i<k.half?nameOf(g,"O"):nameOf(g,"X"))+" pit, row "+(Math.floor(i/k.C)+1)+", column "+(i%k.C+1)+": "+n+" seeds");
+  }
+  /* the hand: glides from pit to pit, carrying the seeds still to be sown */
+  var hand=$("khand");
+  if(hand){
+    if(frame){
+      hand.style.transitionDuration=(frame===kAnim.frames[0]?0:kAnim.per)+"ms";
+      hand.style.left=((frame.hot%k.C+.5)/k.C*100)+"%";hand.style.top=((Math.floor(frame.hot/k.C)+.5)/k.rows*100)+"%";
+      hand.textContent=frame.hand>0?String(frame.hand):"";
+      hand.classList.toggle("on",frame.hand>0);
+    }else hand.classList.remove("on");
   }
   winLine.classList.remove("on");
 }
@@ -1091,7 +1136,7 @@ function paintScore(g,idle){
   ["X","O"].forEach(function(m){
     var el=$("who"+m),a=document.createElement("span"),b=document.createElement("span"),nme=nameOf(g,m);
     a.className="nm";b.className="ct";a.textContent=nme;
-    b.textContent=g.game==="katro"?" · "+kSeeds(kDec(g.board),m):fano?" · "+count(g.board,m):ttt&&(me===m||nme!==m)?" · "+m:"";
+    b.textContent=g.game==="katro"?" · "+gSeeds(g,m):fano?" · "+count(g.board,m):ttt&&(me===m||nme!==m)?" · "+m:"";
     el.textContent="";el.appendChild(a);el.appendChild(b);
   });
 }
@@ -1191,7 +1236,7 @@ function render(still){
   $("title").textContent=GAMES[g.game].title;
   var katro=g.game==="katro";
   if(kAnim&&kAnim.key!==g.board+g.turn)stopK();
-  if(sel>=0&&(g.game==="ttt"||r||(katro?!kMoves(kDec(g.board),g.turn).some(function(m){return m.hole===sel}):g.board[sel]!==g.turn)))sel=-1;
+  if(sel>=0&&(g.game==="ttt"||r||(katro?!gMoves(g).some(function(m){return m.hole===sel}):g.board[sel]!==g.turn)))sel=-1;
   if(choice&&(!fano||r))choice=null;
   var canPlay=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&!waiting&&g.turn===me&&!net.readOnly);
   var fv=paintBoard(g,canPlay,still);paintScore(g,!!r||waiting);
@@ -1215,7 +1260,8 @@ function render(still){
     }
     if(katro){
       if(mode==="local"||(mode==="online"&&!me))main=who+" to sow";
-      var krow=["outer","middle","inner"][Math.max(0,kEdge(kDec(g.board),g.turn,false))];
+      if(kAnim){var sower=nameOf(g,other(g.turn));main=sower==="You"?"Sowing":sower+" is sowing";}
+      var kk=K(g),krank=Math.max(0,kEdge(kDec(g.board),g.turn,false,kk)),krow=krank===0?"outer":krank===kk.R-1?"inner":"middle";
       sub=kAnim?"":!canPlay?(mode==="online"&&!me?"You are watching this game":"")
          :sel>=0?"Tap an arrow to choose the direction"
          :"Tap a marked pit in your "+krow+" row";
@@ -1307,9 +1353,9 @@ function fanoTap(g,i){
 }
 function katroTap(g,i){
   if(kAnim)return null;
-  var ms=kMoves(kDec(g.board),g.turn),mine=ms.some(function(m){return m.hole===i});
+  var ms=gMoves(g),mine=ms.some(function(m){return m.hole===i});
   if(sel>=0){
-    for(var d=0;d<2;d++)if(kNext(g.turn,sel,d)===i){var h=sel;sel=-1;return applyKatro(g,h,d);}
+    for(var d=0;d<2;d++)if(kNext(g.turn,sel,d,K(g))===i){var h=sel;sel=-1;return applyKatro(g,h,d);}
   }
   if(mine){sel=sel===i?-1:i;hintMove=null;render();return null;}
   missTap=true;return null;
@@ -1362,7 +1408,7 @@ $("cardBtn").addEventListener("click",newRound);
 $("veil").addEventListener("click",function(){peek=true;render();});
 $("hintBtn").addEventListener("click",function(){
   var g=games.cpu;if(mode!=="cpu"||g.turn!=="X"||res(g))return;
-  if(g.game==="katro"){var kh=kThink(g,"X",400);hintMove=kh?{from:kh.hole,to:kNext("X",kh.hole,kh.dir)}:null;sel=kh?kh.hole:-1;choice=null;render();return;}
+  if(g.game==="katro"){var kh=kThink(g,"X",400);hintMove=kh?{from:kh.hole,to:kNext("X",kh.hole,kh.dir,K(g))}:null;sel=kh?kh.hole:-1;choice=null;render();return;}
   if(isFano(g)){var fo=fanoThink(g,"X",450);hintMove=!fo?null:fo.stop?{stop:true,from:-1,to:-1}:{from:fo.move.from,to:fo.move.to};}
   else hintMove=g.game==="telo"?teloBest(g.board,"X",10):{from:-1,to:hintChoice(g)};
   sel=-1;choice=null;render();
@@ -1405,7 +1451,7 @@ var GAMES={
   telo:{title:"fanoron-telo",name:"Fanoron-telo",about:"Three pieces each. Place them, then move along the lines to make three in a row."},
   dimy:{title:"fanoron-dimy",name:"Fanoron-dimy",about:"Fanorona on the 5 × 5 board, 12 pieces each. Capture by approach or withdrawal."},
   sivy:{title:"fanoron-tsivy",name:"Fanoron-tsivy",about:"The full 9 × 5 board, 22 pieces each."},
-  katro:{title:"katro",name:"Katro",about:"The Betsileo sowing game. Sow seeds around your three rows and capture across the middle."}
+  katro:{title:"katro",name:"Katro",about:"The sowing game. Sow marbles around your rows and capture across the middle."}
 };
 var gameEls=[];
 Object.keys(GAMES).forEach(function(key){
@@ -1427,20 +1473,21 @@ function paintGames(){
   gameEls.forEach(function(e){e.el.setAttribute("aria-pressed",settings.game===e.key);e.el.disabled=locked&&settings.game!==e.key;});
   $("gamesHint").textContent=locked?"You are in an online game. Leave it to switch games."
     :settings.game==="katro"
-    ?"Katro: lift the seeds from a pit in your outermost row that has any, and sow them one by one around your three rows, in either direction. Ending in a pit that already had seeds lifts them and sows on. If that pit is in your innermost row with seeds and faces seeds on the other side, you capture those and sow them too. Ending in an empty pit ends the move. A side with no seeds has lost."
+    ?"Katro: lift the seeds from a pit in your outermost row that has any, and sow them one by one around your rows, in either direction. Ending in a pit that already had seeds lifts them and sows on. If that pit is in your innermost row with seeds and faces seeds on the other side, you capture those and sow them too. Ending in an empty pit ends the move. A side with no seeds has lost."
     :"Fanorona: move towards an enemy piece, or straight away from one, to capture it and the line behind it. Capturing is compulsory, and a capturing piece may keep going. Switching games starts a fresh match.";
 }
 $("openGames").addEventListener("click",function(){paintGames();showSheet($("sheetGames"),$("openGames"))});
 var ROWS=[
   {key:"level",label:"Computer level",opts:[["easy","Easy"],["medium","Medium"],["hard","Unbeatable"]]},
-  {key:"n",label:"Board",rule:true,opts:[[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]]},
+  {key:"n",label:"Board",rule:true,only:"ttt",opts:[[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]]},
+  {key:"kboard",label:"Katro board",rule:true,only:"katro",opts:[["2x6","2 rows · 6 pits"],["2x8","2 rows · 8 pits"],["3x6","3 rows · 6 pits"]]},
   {key:"match",label:"Match",rule:true,opts:[[0,"Endless"],[3,"Best of 3"],[5,"Best of 5"]]},
   {key:"timer",label:"Turn timer",rule:true,opts:[[0,"Off"],[10,"10 s"],[20,"20 s"]]},
   {key:"sound",label:"Sound",opts:[[0,"Off"],[1,"On"]]}
 ];
 var pillEls=[];
 ROWS.forEach(function(row){
-  var wrap=document.createElement("div");wrap.className="row";wrap.style.marginBottom="16px";
+  var wrap=document.createElement("div");wrap.className="row";wrap.style.marginBottom="16px";row.wrap=wrap;
   var lab=document.createElement("span");lab.className="label";lab.textContent=row.label;
   var pills=document.createElement("div");pills.className="pills";pills.setAttribute("role","group");pills.setAttribute("aria-label",row.label);
   row.opts.forEach(function(o){
@@ -1459,6 +1506,7 @@ ROWS.forEach(function(row){
 $("setRows").lastChild.style.marginBottom="0";
 function paintSettings(){
   var locked=!!net.game;
+  ROWS.forEach(function(row){if(row.only)row.wrap.hidden=settings.game!==row.only;});
   pillEls.forEach(function(p){
     p.el.setAttribute("aria-pressed",settings[p.row.key]===p.value);
     p.el.disabled=(!!p.row.rule&&locked)||(p.row.key==="n"&&settings.game!=="ttt");
@@ -1466,7 +1514,7 @@ function paintSettings(){
   });
   $("setHint").textContent=locked
     ?"Board, match and timer are fixed while you are in an online game. Leave it to change them."
-    :(settings.game==="ttt"?"On 4 × 4 and 5 × 5, four in a row wins. Unbeatable is exact on 3 × 3 and a strong player on larger boards. ":"Board size only applies to tic tac toe. ")
+    :(settings.game==="ttt"?"On 4 × 4 and 5 × 5, four in a row wins. Unbeatable is exact on 3 × 3 and a strong player on larger boards. ":settings.game==="katro"?"Katro board is the number of rows each player owns and the pits in each row. ":"")
       +"When the timer runs out, the turn passes. Changing board, match or timer starts a fresh match. Pick the game from the menu at the top left.";
 }
 $("nameX").value=settings.nx;$("nameO").value=settings.no;
@@ -1483,7 +1531,7 @@ function paintLog(){
     var li=document.createElement("li"),mini=document.createElement("span"),t=document.createElement("span"),r=document.createElement("span");
     mini.className="mini";mini.style.gridTemplateColumns="repeat("+g.cols+",1fr)";mini.style.height=Math.round(34*g.rows/g.cols)+"px";
     for(var i=0;i<e.b.length;i++){var c=document.createElement("i");
-      if(g.game==="katro"){if(e.b.charCodeAt(i)>48)c.className=i<18?"O":"X";}
+      if(g.game==="katro"){if(e.b.charCodeAt(i)>48)c.className=i<e.b.length/2?"O":"X";}
       else if(e.b[i]!==".")c.className=e.b[i];
       mini.appendChild(c);}
     t.textContent=e.w==="D"?"A draw":wonText(nameOf(g,e.w));

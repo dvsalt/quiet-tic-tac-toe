@@ -9,7 +9,7 @@ A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy 
   - Fanoron-telo: place three pieces each, then move them along the lines to make three in a row
   - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
   - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
-  - Katro: the Betsileo sowing game on 6 × 6 pits
+  - Katro: the Malagasy sowing game, with two or three rows of pits per player
 - A full screen landscape mode for the wide Fanoron-tsivy board
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
@@ -34,10 +34,10 @@ A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy 
 
 ## Katro rules used here
 
-- Each side owns three rows of six pits, with two seeds in every pit to start.
+- Each side owns two or three rows of pits (chosen in Settings), with two seeds in every pit to start.
 - On your turn, lift all the seeds from a pit in your outermost row that still has seeds, and sow
-  them one by one around your own three rows (outer row, back along the middle row, then the
-  inner row), in either direction.
+  them one by one around your own rows (along the outer row, then back along the next), in either
+  direction.
 - If the last seed lands in an empty pit, the move ends.
 - If it lands in a pit that already had seeds, lift them all and sow on.
 - The exception is a capture: if that pit is in your innermost row that has seeds, and the pit
@@ -45,8 +45,9 @@ A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy 
   sow them on together with your own.
 - A side with no seeds left has lost. The same position three times is a draw.
 
-These follow the rules recorded by Alex de Voogt as given on Mancala World; other write-ups differ
-on when a capture happens.
+These follow the rules recorded by Alex de Voogt for the Betsileo game on 6 × 6 pits, as given on
+Mancala World; other write-ups differ on when a capture happens. The two-row boards use the same
+rules on a smaller board.
 
 ## Install it on a phone
 
@@ -66,8 +67,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v10`
-to `qttt-v11`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v11`
+to `qttt-v12`) so installed copies drop their old files.
 
 ## Files
 
