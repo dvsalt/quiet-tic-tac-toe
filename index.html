@@ -48,7 +48,7 @@ button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 
 .app{height:100%;max-width:440px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14em;text-transform:lowercase}
+h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;letter-spacing:.1em;text-transform:lowercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tools{display:flex;gap:6px}
 .icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface);transition:transform .15s}
 .icon:active{transform:scale(.92)}
@@ -103,6 +103,28 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .stone.x{fill:var(--x)}
 .stone.o{fill:var(--bg);stroke:var(--o);stroke-width:9}
 .stone.still{animation:none}
+.stone.o.big{stroke-width:13}
+.stone.out{animation:out .34s var(--ease) forwards}
+@keyframes out{to{transform:scale(.3);opacity:0}}
+.board.wide{width:100%}
+.board.fano .grid line{stroke-width:2;vector-effect:non-scaling-stroke}
+.board.fano .cell.sel::before,.board.fano .cell.from::before{inset:-4%}
+.board.fano .cell.target::after{inset:30%}
+.board.fano .cell.target.hint::after,.board.fano .cell.hint::after{inset:4%}
+.cell.pick::before{content:"";position:absolute;inset:-4%;border-radius:50%;border:2px dashed var(--ink);animation:hint 1s ease-in-out infinite alternate}
+.cell.can::after{content:"";position:absolute;inset:42%;border-radius:50%;background:var(--bg);opacity:.85}
+.btn.hinted{box-shadow:inset 0 0 0 2px var(--x)}
+.sheet.side{left:0;right:auto;top:0;bottom:0;width:min(86%,340px);max-height:none;margin:0;border-radius:0 22px 22px 0;
+  padding-top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-105%);box-shadow:8px 0 30px rgba(0,0,0,.12)}
+.sheet.side.open{transform:none}
+.games{display:flex;flex-direction:column;gap:10px}
+.game{display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px 16px;border-radius:14px;background:var(--surface);transition:background .25s,color .25s,transform .15s}
+.game:active{transform:scale(.98)}
+.game strong{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.04em}
+.game span{font-size:13px;color:var(--muted);transition:color .25s}
+.game[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.game[aria-pressed="true"] span{color:var(--line)}
+.game:disabled{opacity:.4;cursor:default}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 .lines .grid circle{fill:var(--line)}
 .board.telo .cell{border-radius:50%}
@@ -114,7 +136,7 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 @keyframes ring{from{opacity:0;transform:scale(.7)}}
 .cell.won svg{animation:won .9s var(--ease) .15s}
 @keyframes won{50%{transform:scale(1.14)}}
-.score.telo .who::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0;box-sizing:border-box}
+.score.telo .who::before{content:"";flex:none;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0;box-sizing:border-box}
 .score.telo .tile.x .who::before{background:var(--x)}
 .score.telo .tile.o .who::before{border:2.5px solid var(--o)}
 .score.telo .tile.d .who::before{display:none}
@@ -128,7 +150,9 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 
 .score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile{background:var(--surface);border-radius:14px;padding:9px 8px 8px;text-align:center;position:relative;overflow:hidden;min-width:0}
-.tile .who{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .who{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+.tile .who .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tile .who .ct{flex:none;white-space:pre}
 .tile .n{font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums;display:block;transition:transform .3s var(--ease)}
 .tile .n.bump{transform:scale(1.25)}
 .tile.x .n{color:var(--x)} .tile.o .n{color:var(--o)}
@@ -156,9 +180,9 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 
 /* bottom sheets */
-.scrim{position:fixed;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.scrim{position:fixed;z-index:20;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .scrim.open{opacity:.28;visibility:visible;transition:opacity .35s,visibility 0s}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;max-height:86%;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;
+.sheet{position:fixed;z-index:21;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;max-height:86%;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;
   padding:18px 20px 26px;display:flex;flex-direction:column;gap:16px;transform:translateY(105%);visibility:hidden;
   transition:transform .4s var(--ease),visibility 0s .4s;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
 .sheet.open{transform:none;visibility:visible;transition:transform .4s var(--ease),visibility 0s}
@@ -182,7 +206,7 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .mini i.X{background:var(--x);opacity:1} .mini i.O{background:var(--o);opacity:1;border-radius:50%}
 
 @media (prefers-reduced-motion:reduce){
-  .cell.hint::after{animation:none!important;opacity:.8}
+  .cell.hint::after,.cell.pick::before{animation:none!important;opacity:.8}
   *:not(.keep),*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;transition-duration:.001s!important}
 }
 </style>
@@ -190,6 +214,9 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 <body>
 <main class="app">
   <header>
+    <button type="button" class="icon" id="openGames" aria-label="Games menu">
+      <svg viewBox="0 0 24 24"><path d="M5 7.5h14M5 12h14M5 16.5h14"/></svg>
+    </button>
     <h1 id="title">tic tac toe</h1>
     <div class="tools">
       <button type="button" class="icon" id="openLog" aria-label="Past rounds">
@@ -250,12 +277,19 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
   <div class="actions" id="actions">
     <button type="button" class="btn" id="undoBtn" disabled>Undo</button>
     <button type="button" class="btn" id="hintBtn" hidden>Hint</button>
+    <button type="button" class="btn" id="endBtn" hidden>End turn</button>
     <button type="button" class="btn" id="leaveBtn" hidden>Leave</button>
     <button type="button" class="btn" id="roundBtn">New round</button>
   </div>
 </main>
 
 <div class="scrim" id="scrim"></div>
+
+<section class="sheet side" id="sheetGames" role="dialog" aria-modal="true" aria-labelledby="gamesTitle">
+  <div class="sheet-head"><h2 id="gamesTitle">Games</h2><button type="button" class="done" data-close>Close</button></div>
+  <div class="games" id="gameList"></div>
+  <p class="hint" id="gamesHint"></p>
+</section>
 
 <section class="sheet" id="sheetSet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="sheet-head"><h2 id="setTitle">Settings</h2><button type="button" class="done" data-close>Done</button></div>
@@ -286,7 +320,7 @@ var NS="http://www.w3.org/2000/svg";
 /* ---------- settings (one viewer's conveniences) ---------- */
 var settings={game:"ttt",level:"medium",n:3,match:0,timer:0,sound:0,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
-if(["ttt","telo"].indexOf(settings.game)<0)settings.game="ttt";
+if(["ttt","telo","dimy","sivy"].indexOf(settings.game)<0)settings.game="ttt";
 if([3,4,5].indexOf(settings.n)<0)settings.n=3;
 if([0,3,5].indexOf(settings.match)<0)settings.match=0;
 if([0,10,20].indexOf(settings.timer)<0)settings.timer=0;
@@ -327,6 +361,11 @@ function dead(g){
   return true;
 }
 function res(g){
+  if(isFano(g)){
+    if(!count(g.board,"O"))return{mark:"X",line:null};
+    if(!count(g.board,"X"))return{mark:"O",line:null};
+    return g.drawn?{mark:"D",line:null,rep:g.why!=="quiet",quiet:g.why==="quiet"}:null;
+  }
   var w=result(g.board,g.n);if(w)return w;
   if(g.game==="telo")return g.drawn?{mark:"D",line:null,rep:true}:null;
   return dead(g)?{mark:"D",line:null,early:true}:null;
@@ -393,10 +432,131 @@ function teloCpu(g){
   return rnd(safe.length?safe:ms);
 }
 function other(m){return m==="X"?"O":"X"}
+
+/* ---------- fanorona (fanoron-dimy 5 x 5, fanoron-tsivy 9 x 5) ----------
+   Pieces move one step along a line; diagonals exist only on "strong" points.
+   Moving towards an enemy piece captures it and the unbroken enemy line behind it (approach);
+   moving directly away does the same on the other side (withdrawal). Capturing is compulsory.
+   A capturing piece may go on capturing, but not in the same direction twice running and
+   never back onto a point it has already stood on this turn. */
+var FANO={dimy:{cols:5,rows:5},sivy:{cols:9,rows:5}};
+var DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+function isFano(g){return g.game==="dimy"||g.game==="sivy"}
+function fanoStart(cols,rows){ /* O at the top, X at the bottom; X moves first */
+  var b="",mid=(rows-1)/2,half=(cols-1)/2;
+  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++)
+    b+=r<mid?"O":r>mid?"X":c===half?".":c<half?(c%2?"X":"O"):((c-half)%2?"O":"X");
+  return b;
+}
+function fRay(b,cols,rows,c,r,dx,dy,opp){
+  var out=[];
+  while(c>=0&&c<cols&&r>=0&&r<rows&&b[r*cols+c]===opp){out.push(r*cols+c);c+=dx;r+=dy;}
+  return out;
+}
+function fGen(b,cols,rows,turn,chain){ /* legal steps; captures only, when any capture exists */
+  var opp=other(turn),caps=[],paika=[],n=cols*rows;
+  for(var i=0;i<n;i++){
+    if(b[i]!==turn||(chain&&chain.at!==i))continue;
+    var c=i%cols,r=(i-c)/cols,strong=(c+r)%2===0;
+    for(var d=0;d<8;d++){
+      if((d>3&&!strong)||(chain&&chain.dir===d))continue;
+      var dx=DIRS[d][0],dy=DIRS[d][1],tc=c+dx,tr=r+dy;
+      if(tc<0||tc>=cols||tr<0||tr>=rows)continue;
+      var t=tr*cols+tc;
+      if(b[t]!=="."||(chain&&chain.visited.indexOf(t)>=0))continue;
+      var a=fRay(b,cols,rows,tc+dx,tr+dy,dx,dy,opp),w=fRay(b,cols,rows,c-dx,r-dy,-dx,-dy,opp);
+      if(a.length)caps.push({from:i,to:t,dir:d,type:"A",caps:a});
+      if(w.length)caps.push({from:i,to:t,dir:d,type:"W",caps:w});
+      if(!a.length&&!w.length&&!chain)paika.push({from:i,to:t,dir:d,type:"P",caps:[]});
+    }
+  }
+  return caps.length?caps:paika;
+}
+function fNext(b,m,turn){var nb=b.slice();nb[m.to]=turn;nb[m.from]=".";for(var i=0;i<m.caps.length;i++)nb[m.caps[i]]=".";return nb;}
+function fChain(chain,m){return{at:m.to,dir:m.dir,visited:(chain?chain.visited:[]).concat([m.from])}}
+function fanoEnd(g,nx){ /* the turn passes to the other player */
+  var cols=g.cols,rows=g.rows,b=nx.board.split(""),opp=other(g.turn);
+  nx.chain=null;nx.turn=opp;
+  if(count(nx.board,opp)&&!fGen(b,cols,rows,opp,null).length){ /* a blocked player misses the turn */
+    nx.turn=g.turn;
+    if(!fGen(b,cols,rows,g.turn,null).length){nx.drawn=true;nx.why="rep";}
+  }
+  var key=nx.board+nx.turn,times=1;
+  for(var i=0;i<g.seen.length;i++)if(g.seen[i]===key)times++;
+  nx.seen=g.seen.concat([key]).slice(-60);
+  if(times>=3){nx.drawn=true;nx.why="rep";}
+  else if(nx.quiet>=50){nx.drawn=true;nx.why="quiet";}
+  return scored(g,nx);
+}
+function applyFano(g,m){
+  var b=fNext(g.board.split(""),m,g.turn),nx=Object.assign({},g,{board:b.join("")});
+  nx.quiet=m.caps.length||g.chain?0:g.quiet+1;
+  if(m.caps.length&&count(nx.board,other(g.turn))){
+    var ch=fChain(g.chain,m);
+    if(fGen(b,g.cols,g.rows,g.turn,ch).length){nx.chain=ch;return nx;} /* may capture again */
+  }
+  return fanoEnd(g,nx);
+}
+function endTurn(g){return fanoEnd(g,Object.assign({},g,{quiet:0}))}
+/* Looks ahead for `side`, deepening until the time runs out. Returns {move}, {stop:true} or null. */
+function fanoThink(g,side,ms,maxDepth){
+  var cols=g.cols,rows=g.rows,n=cols*rows,deadline=Date.now()+ms,nodes=0;
+  var root=fGen(g.board,cols,rows,side,g.chain);
+  if(!root.length&&!g.chain)return null;
+  function nega(b,turn,chain,d,alpha,beta){
+    if((++nodes&511)===0&&Date.now()>deadline)throw 0;
+    var own=0,opp=0,i;
+    for(i=0;i<n;i++){if(b[i]===turn)own++;else if(b[i]!==".")opp++;}
+    if(!own)return -1000-d;
+    if(!opp)return 1000+d;
+    if(d<=0)return(own-opp)*10;
+    var ms=fGen(b,cols,rows,turn,chain),best=-Infinity,v;
+    if(chain){best=-nega(b,other(turn),null,d-1,-beta,-alpha);if(best>alpha)alpha=best;if(alpha>=beta)return best;}
+    else if(!ms.length)return -nega(b,other(turn),null,d-1,-beta,-alpha);
+    ms.sort(function(p,q){return q.caps.length-p.caps.length});
+    for(i=0;i<ms.length;i++){
+      var m=ms[i],nb=fNext(b,m,turn),ch=m.caps.length?fChain(chain,m):null;
+      if(ch&&fGen(nb,cols,rows,turn,ch).length)v=nega(nb,turn,ch,d-1,alpha,beta);
+      else v=-nega(nb,other(turn),null,d-1,-beta,-alpha);
+      if(v>best)best=v;if(best>alpha)alpha=best;if(alpha>=beta)break;
+    }
+    return best;
+  }
+  var b0=g.board.split(""),options=root.map(function(m){return{move:m}}),choice=null;
+  if(g.chain)options.push({stop:true});
+  try{
+    for(var depth=1;depth<=(maxDepth||12);depth++){
+      var best=-Infinity,top=[];
+      for(var k=0;k<options.length;k++){
+        var o=options[k],v;
+        if(o.stop)v=-nega(b0,other(side),null,depth-1,-Infinity,Infinity);
+        else{
+          var nb=fNext(b0,o.move,side),ch=o.move.caps.length?fChain(g.chain,o.move):null;
+          if(ch&&fGen(nb,cols,rows,side,ch).length)v=nega(nb,side,ch,depth-1,-Infinity,Infinity);
+          else v=-nega(nb,other(side),null,depth-1,-Infinity,Infinity);
+        }
+        if(v>best){best=v;top=[o];}else if(v===best)top.push(o);
+      }
+      choice=top[Math.floor(Math.random()*top.length)];
+      if(best>=1000)break;
+    }
+  }catch(e){if(e!==0)throw e;}
+  return choice||options[0];
+}
+function fanoCpu(g){
+  var ms=fGen(g.board,g.cols,g.rows,"O",g.chain);
+  if(!ms.length)return g.chain?{stop:true}:null;
+  var rnd=function(a){return a[Math.floor(Math.random()*a.length)]};
+  if(settings.level==="easy")return{move:rnd(ms)};
+  if(settings.level==="medium")return fanoThink(g,"O",300,2); /* looks only one reply ahead */
+  return fanoThink(g,"O",settings.thinkMs||650);
+}
 function empty(n){return new Array(n*n+1).join(".")}
+function startBoard(game,n){return FANO[game]?fanoStart(FANO[game].cols,FANO[game].rows):empty(n)}
 function fresh(base){
-  var game=base?base.game:settings.game, n=game==="telo"?3:(base?base.n:settings.n);
-  return{game:game,n:n,board:empty(n),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],seen:[],drawn:false,
+  var game=base?base.game:settings.game, f=FANO[game], n=f?0:game==="telo"?3:(base?base.n:settings.n);
+  return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:startBoard(game,n),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],
+    seen:[],drawn:false,why:"",chain:null,quiet:0,
     match:base?base.match:settings.match,timer:base?base.timer:settings.timer};
 }
 function applyMove(g,i){
@@ -409,19 +569,24 @@ function matchWinner(g){
 function nextRound(g){
   if(matchWinner(g))return Object.assign({},g,fresh(g));
   var s=other(g.starter);
-  return Object.assign({},g,{board:empty(g.n),starter:s,turn:s,round:g.round+1,seen:[],drawn:false});
+  return Object.assign({},g,{board:startBoard(g.game,g.n),starter:s,turn:s,round:g.round+1,seen:[],drawn:false,why:"",chain:null,quiet:0});
 }
 function clean(d){ /* shared and saved data is untrusted: coerce to a valid game */
   if(!d||typeof d!=="object")return null;
-  var telo=d.game==="telo", n=telo?3:[3,4,5].indexOf(d.n)>=0?d.n:3;
-  var b=typeof d.board==="string"&&d.board.length===n*n&&/^[XO.]+$/.test(d.board)?d.board:empty(n);
+  var game=["telo","dimy","sivy"].indexOf(d.game)>=0?d.game:"ttt", f=FANO[game];
+  var n=f?0:game==="telo"?3:[3,4,5].indexOf(d.n)>=0?d.n:3, len=f?f.cols*f.rows:n*n;
+  var okBoard=function(v){return typeof v==="string"&&v.length===len&&/^[XO.]+$/.test(v)};
   var num=function(v){return Number.isFinite(v)&&v>=0?Math.floor(v):0};
-  var log=Array.isArray(d.log)?d.log.slice(-20).filter(function(e){
-    return e&&typeof e.b==="string"&&e.b.length===n*n&&/^[XO.]+$/.test(e.b)&&/^[XOD]$/.test(e.w);
-  }).map(function(e){return{r:num(e.r)||1,w:e.w,b:e.b}}):[];
-  var seen=telo&&Array.isArray(d.seen)?d.seen.slice(-40).filter(function(k){return typeof k==="string"&&/^[XO.]{9}[XO]$/.test(k)}):[];
-  return{game:telo?"telo":"ttt",seen:seen,drawn:telo&&d.drawn===true,n:n,board:b,turn:d.turn==="O"?"O":"X",starter:d.starter==="O"?"O":"X",
+  var cell=function(v){return Number.isInteger(v)&&v>=0&&v<len};
+  var log=Array.isArray(d.log)?d.log.slice(-20).filter(function(e){return e&&okBoard(e.b)&&/^[XOD]$/.test(e.w)})
+    .map(function(e){return{r:num(e.r)||1,w:e.w,b:e.b}}):[];
+  var seen=game!=="ttt"&&Array.isArray(d.seen)?d.seen.slice(-60).filter(function(k){return typeof k==="string"&&k.length===len+1&&/^[XO.]+$/.test(k)}):[];
+  var c=d.chain,chain=f&&c&&typeof c==="object"&&cell(c.at)&&Number.isInteger(c.dir)&&c.dir>=0&&c.dir<8&&Array.isArray(c.visited)
+    ?{at:c.at,dir:c.dir,visited:c.visited.filter(cell).slice(0,40)}:null;
+  return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:okBoard(d.board)?d.board:startBoard(game,n),
+    turn:d.turn==="O"?"O":"X",starter:d.starter==="O"?"O":"X",
     sx:num(d.sx),so:num(d.so),sd:num(d.sd),round:num(d.round)||1,log:log,
+    seen:seen,drawn:game!=="ttt"&&d.drawn===true,why:d.why==="quiet"?"quiet":d.why==="rep"?"rep":"",chain:chain,quiet:f?num(d.quiet):0,
     match:[0,3,5].indexOf(d.match)>=0?d.match:0,timer:[0,10,20].indexOf(d.timer)>=0?d.timer:0,
     x:typeof d.x==="string"?d.x:null,o:typeof d.o==="string"?d.o:null,xn:nm(d.xn),on:nm(d.on)};
 }
@@ -485,13 +650,13 @@ function hintChoice(g){
 /* ---------- state ---------- */
 var mode="local";
 var games={local:fresh(),cpu:fresh()}, undo={local:[],cpu:[]};
-var cpuTimer=null, hintMove=null, sel=-1, peek=false;
+var cpuTimer=null, hintMove=null, sel=-1, choice=null, peek=false;
 var net={db:null,user:null,me:null,ready:false,code:null,ref:null,unsub:null,game:null,
          state:"idle",note:"",timer:null,writing:false,joined:false,readOnly:false};
 function current(){return mode==="online"?net.game:games[mode]}
 function myMark(g){return mode==="local"?null:mode==="cpu"?"X":g.x===net.me?"X":g.o===net.me?"O":null}
 function nameOf(g,m){
-  var plain=g.game==="telo"?(m==="X"?"Player 1":"Player 2"):m;
+  var plain=g.game!=="ttt"?(m==="X"?"Player 1":"Player 2"):m;
   if(mode==="local")return (m==="X"?settings.nx:settings.no)||plain;
   if(mode==="cpu")return m==="X"?"You":"Computer";
   if(myMark(g)===m)return "You";
@@ -513,11 +678,12 @@ function tone(f,at,dur){
 }
 function sfx(prev,next){
   if(!settings.sound||!next)return;
-  var before=prev&&prev.board.length===next.board.length?prev.board:empty(next.n);
+  var before=prev&&prev.board.length===next.board.length?prev.board:new Array(next.board.length+1).join(".");
   if(before===next.board)return;
   var placed=null;for(var i=0;i<next.board.length;i++)if(next.board[i]!=="."&&before[i]==="."){placed=next.board[i];}
   if(!placed)return;
   tone(placed==="X"?392:330,0,.22);
+  if(count(next.board,"X")+count(next.board,"O")<count(before,"X")+count(before,"O"))tone(placed==="X"?494:415,.09,.2);
   var r=res(next);
   if(r&&r.mark==="D")tone(262,.2,.4);
   else if(r){tone(523,.2,.3);tone(659,.34,.45);}
@@ -526,33 +692,95 @@ function sfx(prev,next){
 /* ---------- board rendering ---------- */
 var cells=[], shown=[], builtKey="";
 function build(g){
-  var n=g.n,telo=g.game==="telo";
-  cells.forEach(function(c){c.remove()});cells=[];shown=[];builtKey=n+g.game;
-  boardEl.classList.toggle("telo",telo);
-  boardEl.style.gridTemplateColumns="repeat("+n+",1fr)";boardEl.style.gridTemplateRows="repeat("+n+",1fr)";
+  var fano=isFano(g),telo=g.game==="telo",cols=g.cols,rows=g.rows,W=fano?cols*100:300,H=fano?rows*100:300;
+  cells.forEach(function(c){c.remove()});cells=[];shown=[];builtKey=g.game+cols+"x"+rows;
+  boardEl.classList.toggle("telo",telo||fano);boardEl.classList.toggle("fano",fano);boardEl.classList.toggle("wide",cols>rows);
+  boardEl.style.aspectRatio=cols+" / "+rows;
+  boardEl.style.gridTemplateColumns="repeat("+cols+",1fr)";boardEl.style.gridTemplateRows="repeat("+rows+",1fr)";
+  boardEl.querySelector("svg.lines").setAttribute("viewBox","0 0 "+W+" "+H);
   var grid=$("grid");grid.textContent="";
   var line=function(a){
     var l=document.createElementNS(NS,"line");l.setAttribute("x1",a[0]);l.setAttribute("y1",a[1]);l.setAttribute("x2",a[2]);l.setAttribute("y2",a[3]);grid.appendChild(l);};
-  if(telo){ /* the fanorona board: pieces sit on the points where lines meet */
+  var node=function(x,y,r){var c=document.createElementNS(NS,"circle");c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",r);grid.appendChild(c);};
+  if(fano){ /* every point joins its neighbours; diagonals only on the strong points */
+    for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
+      var px=50+100*x,py=50+100*y;
+      if(x<cols-1)line([px,py,px+100,py]);
+      if(y<rows-1)line([px,py,px,py+100]);
+      if((x+y)%2===0&&y<rows-1){if(x<cols-1)line([px,py,px+100,py+100]);if(x>0)line([px,py,px-100,py+100]);}
+    }
+    for(y=0;y<rows;y++)for(x=0;x<cols;x++)node(50+100*x,50+100*y,7);
+  }else if(telo){ /* the fanorona board: pieces sit on the points where lines meet */
     [[50,50,250,50],[50,150,250,150],[50,250,250,250],[50,50,50,250],[150,50,150,250],[250,50,250,250],[50,50,250,250],[250,50,50,250]].forEach(line);
-    for(var q=0;q<9;q++){var c=document.createElementNS(NS,"circle");c.setAttribute("cx",50+100*(q%3));c.setAttribute("cy",50+100*Math.floor(q/3));c.setAttribute("r",5);grid.appendChild(c);}
-  }else for(var k=1;k<n;k++){var p=300*k/n;line([p,8,p,292]);line([8,p,292,p]);}
-  for(var i=0;i<n*n;i++){(function(i){
+    for(var q=0;q<9;q++)node(50+100*(q%3),50+100*Math.floor(q/3),5);
+  }else for(var k=1;k<cols;k++){var p=300*k/cols;line([p,8,p,292]);line([8,p,292,p]);}
+  for(var i=0;i<cols*rows;i++){(function(i){
     var c=document.createElement("button");c.type="button";c.className="cell";
     c.addEventListener("click",function(){play(i)});
     boardEl.appendChild(c);cells.push(c);shown.push(".");
   })(i);}
   winLine.classList.remove("on");
 }
-function markSVG(m,still,telo){
+function markSVG(m,still,telo,big){
   var s=still?" still":"";
+  if(big)return '<svg viewBox="0 0 100 100"><circle class="stone '+(m==="X"?"x":"o big")+s+'" cx="50" cy="50" r="'+(m==="X"?42:35)+'"/></svg>';
   if(telo)return '<svg viewBox="0 0 100 100"><circle class="stone '+(m==="X"?"x":"o")+s+'" cx="50" cy="50" r="'+(m==="X"?27:23)+'"/></svg>';
   return m==="X"
     ?'<svg viewBox="0 0 100 100"><line class="mark x'+s+'" pathLength="1" x1="29" y1="29" x2="71" y2="71"/><line class="mark x b'+s+'" pathLength="1" x1="71" y1="29" x2="29" y2="71"/></svg>'
     :'<svg viewBox="0 0 100 100"><circle class="mark o'+s+'" pathLength="1" cx="50" cy="50" r="23" transform="rotate(-90 50 50)"/></svg>';
 }
+/* ---- fanorona board ---- */
+function fanoView(g,canPlay){ /* what the player may tap right now */
+  var v={moves:[],from:{},to:{},pick:{},s:-1,mustCapture:false};
+  if(!canPlay||res(g))return v;
+  v.moves=fGen(g.board,g.cols,g.rows,g.turn,g.chain);
+  v.mustCapture=v.moves.length>0&&v.moves[0].caps.length>0;
+  v.s=g.chain?g.chain.at:sel;
+  v.moves.forEach(function(m){v.from[m.from]=true;if(m.from===v.s)v.to[m.to]=true;});
+  if(choice)choice.A.caps.concat(choice.W.caps).forEach(function(i){v.pick[i]=true});
+  return v;
+}
+function paintFano(g,canPlay,still){
+  if(builtKey!==g.game+g.cols+"x"+g.rows)build(g);
+  var cols=g.cols,n=cols*g.rows,r=res(g),v=fanoView(g,canPlay),i;
+  var gone=[],came=[];
+  for(i=0;i<n;i++)if(shown[i]!==g.board[i]){if(g.board[i]===".")gone.push(i);else if(shown[i]===".")came.push(i);}
+  var src=-1;
+  if(!still&&came.length===1)for(i=0;i<gone.length;i++)if(shown[gone[i]]===g.board[came[0]])src=gone[i];
+  for(i=0;i<n;i++){
+    var m=g.board[i],cell=cells[i],sliding=src>=0&&came[0]===i;
+    if(shown[i]!==m){
+      if(m==="."&&!still&&i!==src&&cell.firstChild){ /* captured: fade away */
+        (function(sv){sv.firstChild.classList.add("out");setTimeout(function(){if(sv.parentNode)sv.remove()},340);})(cell.firstChild);
+      }else{
+        cell.innerHTML=m==="."?"":markSVG(m,still||sliding,true,true);
+        cell.style.zIndex=sliding?"2":"";
+        if(sliding){
+          var sv=cell.firstChild;
+          sv.style.transition="none";
+          sv.style.transform="translate("+(src%cols-i%cols)*100+"%,"+(Math.floor(src/cols)-Math.floor(i/cols))*100+"%)";
+          void sv.getBoundingClientRect();
+          sv.style.transition="transform .34s var(--ease)";sv.style.transform="";
+        }
+      }
+      shown[i]=m;
+    }
+    cell.disabled=!canPlay||!!r||!(choice||v.from[i]||v.to[i]);
+    cell.classList.toggle("sel",v.s===i&&!choice);
+    cell.classList.toggle("target",!!v.to[i]&&!choice);
+    cell.classList.toggle("pick",!!v.pick[i]);
+    cell.classList.toggle("can",v.mustCapture&&v.s<0&&!!v.from[i]);
+    cell.classList.toggle("hint",!!hintMove&&hintMove.to===i&&m==="."&&!r);
+    cell.classList.toggle("from",!!hintMove&&hintMove.from===i&&!r);
+    cell.classList.remove("dim","won");
+    cell.setAttribute("aria-label","Row "+(Math.floor(i/cols)+1)+", column "+(i%cols+1)+": "+(m==="."?"empty":nameOf(g,m)+"'s piece"));
+  }
+  winLine.classList.remove("on");
+  return v;
+}
 function paintBoard(g,canPlay,still){
-  if(builtKey!==g.n+g.game)build(g);
+  if(isFano(g))return paintFano(g,canPlay,still);
+  if(builtKey!==g.game+g.cols+"x"+g.rows)build(g);
   var n=g.n,r=res(g),telo=g.game==="telo",placing=telo&&count(g.board,g.turn)<3,i;
   var gone=[],came=[];
   for(i=0;i<n*n;i++)if(shown[i]!==g.board[i]){if(g.board[i]===".")gone.push(i);else if(shown[i]===".")came.push(i);}
@@ -610,9 +838,13 @@ function paintScore(g,idle){
   $("tileX").classList.toggle("turn",!idle&&g.turn==="X");
   $("tileO").classList.toggle("turn",!idle&&g.turn==="O");
   var me=myMark(g);
-  var telo=g.game==="telo";$("score").classList.toggle("telo",telo);
-  $("whoX").textContent=nameOf(g,"X")+(!telo&&(me==="X"||nameOf(g,"X")!=="X")?" · X":"");
-  $("whoO").textContent=nameOf(g,"O")+(!telo&&(me==="O"||nameOf(g,"O")!=="O")?" · O":"");
+  var ttt=g.game==="ttt",fano=isFano(g);$("score").classList.toggle("telo",!ttt);
+  ["X","O"].forEach(function(m){
+    var el=$("who"+m),a=document.createElement("span"),b=document.createElement("span"),nme=nameOf(g,m);
+    a.className="nm";b.className="ct";a.textContent=nme;
+    b.textContent=fano?" · "+count(g.board,m):ttt&&(me===m||nme!==m)?" · "+m:"";
+    el.textContent="";el.appendChild(a);el.appendChild(b);
+  });
 }
 
 /* ---------- turn timer ---------- */
@@ -628,7 +860,7 @@ function runClock(g,active,enforce){
   bar.style.transition="transform "+g.timer+"s linear";bar.style.transform="scaleX(0)";
   if(enforce)clockT=setTimeout(function(){
     var c=current();if(!c||c.board!==g.board||c.turn!==g.turn||c.round!==g.round||res(c))return;
-    var passed=Object.assign({},c,{turn:other(c.turn)});
+    var passed=Object.assign({},c,{turn:other(c.turn),chain:null});
     if(mode==="online")commit(passed);else{games[mode]=passed;changed();}
   },g.timer*1000);
 }
@@ -654,28 +886,38 @@ function render(still){
     $("card").classList.remove("show");$("veil").classList.remove("show");
     runClock(null,false);return;
   }
-  var r=res(g), mw=matchWinner(g), me=myMark(g), waiting=mode==="online"&&!g.o, telo=g.game==="telo";
-  $("title").textContent=telo?"fanoron-telo":"tic tac toe";
-  if(sel>=0&&(!telo||r||g.board[sel]!==g.turn))sel=-1;
+  var r=res(g), mw=matchWinner(g), me=myMark(g), waiting=mode==="online"&&!g.o, telo=g.game==="telo", fano=isFano(g);
+  $("title").textContent=GAMES[g.game].title;
+  if(sel>=0&&(g.game==="ttt"||r||g.board[sel]!==g.turn))sel=-1;
+  if(choice&&(!fano||r))choice=null;
   var canPlay=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&!waiting&&g.turn===me&&!net.readOnly);
-  paintBoard(g,canPlay,still);paintScore(g,!!r||waiting);
+  var fv=paintBoard(g,canPlay,still);paintScore(g,!!r||waiting);
 
   var main,sub="";
   if(waiting){main="Waiting for a friend";}
   else if(mw){main=wonText(nameOf(g,mw))+" the match";sub="Best of "+g.match+", "+g.sx+" to "+g.so;}
   else if(r){
     main=r.mark==="D"?"A draw":wonText(nameOf(g,r.mark));
-    sub=r.rep?"Same position three times":r.early?"No winning line left":g.match?"Best of "+g.match+" · first to "+(g.match+1)/2:mode==="online"?"Either of you can start a new round":"Tap New round to go again";
+    sub=r.quiet?"50 turns without a capture":r.rep?"Same position three times":r.early?"No winning line left":g.match?"Best of "+g.match+" · first to "+(g.match+1)/2:mode==="online"?"Either of you can start a new round":"Tap New round to go again";
   }else{
     var who=nameOf(g,g.turn);
     main=who==="You"?"Your turn":mode==="cpu"?"Computer is thinking":mode==="online"&&me?who+"'s turn":who+" to play";
     sub=mode==="local"?"Pass the phone after each move":mode==="online"?(me?"You are "+me:"You are watching this game"):"You are X";
-    if(g.n>3&&g.round===1&&g.board.indexOf("X")<0&&g.board.indexOf("O")<0)sub="4 in a row wins";
+    if(g.game==="ttt"&&g.n>3&&g.round===1&&g.board.indexOf("X")<0&&g.board.indexOf("O")<0)sub="4 in a row wins";
     if(telo){
       var plc=count(g.board,g.turn)<3;
       if(mode==="local"||(mode==="online"&&!me))main=who+(plc?" to place":" to move");
       sub=canPlay?(plc?"Place a piece on any empty point":sel>=0?"Now tap where it goes":"Tap a piece, then a point next to it")
          :mode==="online"&&!me?"You are watching this game":"";
+    }
+    if(fano){
+      if(mode==="local"||(mode==="online"&&!me))main=who+" to move";
+      sub=!canPlay?(mode==="online"&&!me?"You are watching this game":"")
+         :choice?"Tap the pieces you want to capture"
+         :g.chain?"Capture again, or end your turn"
+         :fv.s>=0?"Now tap where it goes"
+         :fv.mustCapture?"You must capture. Tap a marked piece"
+         :"Tap a piece, then a point next to it";
     }
   }
   if(mode==="online"&&net.note)sub=net.note;
@@ -698,12 +940,16 @@ function render(still){
   $("card").classList.toggle("show",showCard);$("veil").classList.toggle("show",showCard);
   if(r){
     $("cardTitle").textContent=main;
-    $("cardSub").textContent=mw?"Best of "+g.match+", "+g.sx+" to "+g.so:r.rep?"Same position three times":r.early?"No winning line left":g.sx+" · "+g.sd+" · "+g.so;
+    $("cardSub").textContent=mw?"Best of "+g.match+", "+g.sx+" to "+g.so:r.quiet?"50 turns without a capture":r.rep?"Same position three times":r.early?"No winning line left":g.sx+" · "+g.sd+" · "+g.so;
     $("cardBtn").textContent=mw?"New match":"New round";
   }
   rb.hidden=showCard;
   $("undoBtn").disabled=!undo[mode]||!undo[mode].length;
   $("hintBtn").hidden=mode!=="cpu";$("hintBtn").disabled=g.turn!=="X"||!!r;
+  var chaining=fano&&!!g.chain&&canPlay&&!r;
+  $("endBtn").hidden=!chaining;$("endBtn").classList.toggle("primary",chaining&&!(hintMove&&!hintMove.stop));
+  $("endBtn").classList.toggle("hinted",chaining&&!!hintMove&&!!hintMove.stop);
+  if(chaining)rb.hidden=true;
 
   var active=g.timer>0&&!r&&!waiting;
   var enforce=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&g.turn===me&&!net.readOnly);
@@ -714,20 +960,39 @@ function render(still){
 /* ---------- playing ---------- */
 function nudge(){boardEl.classList.remove("shake");void boardEl.offsetWidth;boardEl.classList.add("shake");}
 function changed(){
-  hintMove=null;sel=-1;render();
+  hintMove=null;sel=-1;choice=null;render();
   clearTimeout(cpuTimer);
   var g=games.cpu;
   if(mode==="cpu"&&g.turn==="O"&&!res(g)){
     cpuTimer=setTimeout(function(){
       var c=games.cpu;if(mode!=="cpu"||c.turn!=="O"||res(c))return;
       var nx;
-      if(c.game!=="telo")nx=applyMove(c,cpuChoice(c));
+      if(isFano(c)){var fo=fanoCpu(c);nx=!fo?Object.assign({},c,{turn:"X",chain:null}):fo.stop?endTurn(c):applyFano(c,fo.move);}
+      else if(c.game!=="telo")nx=applyMove(c,cpuChoice(c));
       else{var mv=teloCpu(c);nx=mv?applyTelo(c,mv.from,mv.to):Object.assign({},c,{turn:"X"});}
       sfx(c,nx);games.cpu=nx;changed();
     },520);
   }
 }
+function fanoTap(g,i){
+  var ms=fGen(g.board,g.cols,g.rows,g.turn,g.chain);
+  if(choice){ /* choosing between the approach and the withdrawal capture */
+    var c=choice;choice=null;
+    if(c.A.caps.indexOf(i)>=0)return applyFano(g,c.A);
+    if(c.W.caps.indexOf(i)>=0)return applyFano(g,c.W);
+    render();return null;
+  }
+  var s=g.chain?g.chain.at:sel;
+  if(s>=0&&g.board[i]==="."){
+    var opts=ms.filter(function(m){return m.from===s&&m.to===i});
+    if(opts.length===1){sel=-1;return applyFano(g,opts[0]);}
+    if(opts.length===2){choice={A:opts[0].type==="A"?opts[0]:opts[1],W:opts[0].type==="W"?opts[0]:opts[1]};hintMove=null;render();return null;}
+  }
+  if(!g.chain&&g.board[i]===g.turn&&ms.some(function(m){return m.from===i})){sel=sel===i?-1:i;hintMove=null;render();return null;}
+  return null;
+}
 function step(g,i){ /* the next state, or null when the tap only changed the selection */
+  if(isFano(g))return fanoTap(g,i);
   if(g.game!=="telo")return g.board[i]==="."?applyMove(g,i):null;
   if(count(g.board,g.turn)<3)return g.board[i]==="."?applyTelo(g,-1,i):null;
   if(g.board[i]===g.turn){sel=sel===i?-1:i;hintMove=null;render();return null;}
@@ -766,7 +1031,15 @@ $("cardBtn").addEventListener("click",newRound);
 $("veil").addEventListener("click",function(){peek=true;render();});
 $("hintBtn").addEventListener("click",function(){
   var g=games.cpu;if(mode!=="cpu"||g.turn!=="X"||res(g))return;
-  hintMove=g.game==="telo"?teloBest(g.board,"X",10):{from:-1,to:hintChoice(g)};sel=-1;render();
+  if(isFano(g)){var fo=fanoThink(g,"X",450);hintMove=!fo?null:fo.stop?{stop:true,from:-1,to:-1}:{from:fo.move.from,to:fo.move.to};}
+  else hintMove=g.game==="telo"?teloBest(g.board,"X",10):{from:-1,to:hintChoice(g)};
+  sel=-1;choice=null;render();
+});
+$("endBtn").addEventListener("click",function(){
+  var g=current();if(!g||!isFano(g)||!g.chain||res(g))return;
+  if(mode==="online"){if(myMark(g)!==g.turn||net.writing||net.readOnly)return;commit(endTurn(g));return;}
+  if(mode==="cpu"&&g.turn!=="X")return;
+  undo[mode].push(g);games[mode]=endTurn(g);changed();
 });
 $("undoBtn").addEventListener("click",function(){
   if(mode==="online"||!undo[mode].length)return;
@@ -793,8 +1066,35 @@ $("scrim").addEventListener("click",hideSheet);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")hideSheet()});
 Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(b){b.addEventListener("click",hideSheet)});
 
+var GAMES={
+  ttt:{title:"tic tac toe",name:"Tic tac toe",about:"Three in a row. Larger boards are in Settings."},
+  telo:{title:"fanoron-telo",name:"Fanoron-telo",about:"Three pieces each. Place them, then move along the lines to make three in a row."},
+  dimy:{title:"fanoron-dimy",name:"Fanoron-dimy",about:"Fanorona on the 5 × 5 board, 12 pieces each. Capture by approach or withdrawal."},
+  sivy:{title:"fanoron-tsivy",name:"Fanoron-tsivy",about:"The full 9 × 5 board, 22 pieces each."}
+};
+var gameEls=[];
+Object.keys(GAMES).forEach(function(key){
+  var b=document.createElement("button"),n=document.createElement("strong"),a=document.createElement("span");
+  b.type="button";b.className="game";n.textContent=GAMES[key].name;a.textContent=GAMES[key].about;
+  b.appendChild(n);b.appendChild(a);
+  b.addEventListener("click",function(){
+    if(net.game)return;
+    if(settings.game!==key){
+      settings.game=key;saveSettings();
+      clearTimeout(cpuTimer);games={local:fresh(),cpu:fresh()};undo={local:[],cpu:[]};lastScore={};
+    }
+    hideSheet();changed();
+  });
+  $("gameList").appendChild(b);gameEls.push({key:key,el:b});
+});
+function paintGames(){
+  var locked=!!net.game;
+  gameEls.forEach(function(e){e.el.setAttribute("aria-pressed",settings.game===e.key);e.el.disabled=locked&&settings.game!==e.key;});
+  $("gamesHint").textContent=locked?"You are in an online game. Leave it to switch games."
+    :"Fanorona: move towards an enemy piece, or straight away from one, to capture it and the line behind it. Capturing is compulsory, and a capturing piece may keep going. Switching games starts a fresh match.";
+}
+$("openGames").addEventListener("click",function(){paintGames();showSheet($("sheetGames"),$("openGames"))});
 var ROWS=[
-  {key:"game",label:"Game",rule:true,opts:[["ttt","Tic tac toe"],["telo","Fanoron-telo"]]},
   {key:"level",label:"Computer level",opts:[["easy","Easy"],["medium","Medium"],["hard","Unbeatable"]]},
   {key:"n",label:"Board",rule:true,opts:[[3,"3 × 3"],[4,"4 × 4"],[5,"5 × 5"]]},
   {key:"match",label:"Match",rule:true,opts:[[0,"Endless"],[3,"Best of 3"],[5,"Best of 5"]]},
@@ -824,13 +1124,13 @@ function paintSettings(){
   var locked=!!net.game;
   pillEls.forEach(function(p){
     p.el.setAttribute("aria-pressed",settings[p.row.key]===p.value);
-    p.el.disabled=(!!p.row.rule&&locked)||(p.row.key==="n"&&settings.game==="telo");
+    p.el.disabled=(!!p.row.rule&&locked)||(p.row.key==="n"&&settings.game!=="ttt");
+    if(p.row.key==="level"&&p.value==="hard")p.el.textContent=settings.game==="ttt"?"Unbeatable":"Hard";
   });
   $("setHint").textContent=locked
-    ?"Game, board, match and timer are fixed while you are in an online game. Leave it to change them."
-    :settings.game==="telo"
-    ?"Fanoron-telo: each player places three pieces, then takes turns moving one piece a single step along a line. Three in a row wins. The same position three times is a draw, and a player with no move misses the turn. Changing game, match or timer starts a fresh match."
-    :"Changing game, board, match or timer starts a fresh match. On 4 × 4 and 5 × 5, four in a row wins. When the timer runs out, the turn passes. Unbeatable is exact on 3 × 3 and a strong player on larger boards.";
+    ?"Board, match and timer are fixed while you are in an online game. Leave it to change them."
+    :(settings.game==="ttt"?"On 4 × 4 and 5 × 5, four in a row wins. Unbeatable is exact on 3 × 3 and a strong player on larger boards. ":"Board size only applies to tic tac toe. ")
+      +"When the timer runs out, the turn passes. Changing board, match or timer starts a fresh match. Pick the game from the menu at the top left.";
 }
 $("nameX").value=settings.nx;$("nameO").value=settings.no;
 ["nameX","nameO"].forEach(function(id){
@@ -844,7 +1144,7 @@ function paintLog(){
   $("logEmpty").hidden=log.length>0;
   log.forEach(function(e){
     var li=document.createElement("li"),mini=document.createElement("span"),t=document.createElement("span"),r=document.createElement("span");
-    mini.className="mini";mini.style.gridTemplateColumns="repeat("+g.n+",1fr)";
+    mini.className="mini";mini.style.gridTemplateColumns="repeat("+g.cols+",1fr)";mini.style.height=Math.round(34*g.rows/g.cols)+"px";
     for(var i=0;i<e.b.length;i++){var c=document.createElement("i");if(e.b[i]!==".")c.className=e.b[i];mini.appendChild(c);}
     t.textContent=e.w==="D"?"A draw":wonText(nameOf(g,e.w));
     r.className="r";r.textContent="Round "+e.r;

@@ -1,11 +1,14 @@
 # Quiet Tic Tac Toe
 
-A calm, minimalist tic tac toe, with the Malagasy game Fanoron-telo, that installs to your phone's home screen and works offline.
+A calm, minimalist set of board games (tic tac toe and the three sizes of Malagasy fanorona) that installs to your phone's home screen and works offline.
 
 **Play it:** https://dvsalt.github.io/quiet-tic-tac-toe/
 
-- Two games: tic tac toe and Fanoron-telo (place three pieces each, then move them along the lines
-  to make three in a row)
+- Four games, chosen from the menu at the top left:
+  - Tic tac toe
+  - Fanoron-telo: place three pieces each, then move them along the lines to make three in a row
+  - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
+  - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
 - A Hint button that shows a good move when you play the computer
@@ -14,6 +17,18 @@ A calm, minimalist tic tac toe, with the Malagasy game Fanoron-telo, that instal
 - Optional turn timer and soft sounds
 - Player names and a list of past rounds
 - Light and dark themes
+
+## Fanorona rules used here
+
+- A piece moves one step along a line to an empty point. Diagonals exist only where they are drawn.
+- Capture by approach: move towards an enemy piece and take it, plus the unbroken enemy line behind it.
+- Capture by withdrawal: move straight away from an enemy piece and take that line the same way.
+- If one move could do both, you choose which line to take.
+- Capturing is compulsory. A capturing piece may go on capturing in the same turn, but not twice
+  running in the same direction and never back onto a point it has already stood on that turn.
+  You may end the turn at any time after the first capture.
+- You win by capturing every enemy piece. The same position three times, or 50 turns without a
+  capture, is a draw.
 
 ## Install it on a phone
 
@@ -33,8 +48,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v5`
-to `qttt-v6`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v6`
+to `qttt-v7`) so installed copies drop their old files.
 
 ## Files
 
