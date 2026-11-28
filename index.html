@@ -187,7 +187,21 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .fullBtn:active{transform:translateX(-50%) scale(.95)}
 .fullBtn svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #root.full .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 176px;grid-template-rows:auto auto minmax(0,1fr);column-gap:14px;row-gap:10px;
-  padding:12px calc(14px + env(safe-area-inset-right,0px)) 12px calc(14px + env(safe-area-inset-left,0px))}
+  position:relative;overflow:hidden;transition:grid-template-columns .4s var(--ease),column-gap .4s var(--ease);
+  --pr:calc(14px + env(safe-area-inset-right,0px));
+  padding:12px var(--pr) 12px calc(14px + env(safe-area-inset-left,0px))}
+/* the side panel slides away; a small tab at the edge brings it back */
+#root.full.nopanel .app{grid-template-columns:minmax(0,1fr) 0px;column-gap:0px}
+#root.full .statusWrap,#root.full .score,#root.full .actions{width:176px;transition:opacity .3s,visibility 0s}
+#root.full.nopanel .statusWrap,#root.full.nopanel .score,#root.full.nopanel .actions{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .4s}
+#root.full .board{transition:width .4s var(--ease)}
+.panelTab{position:absolute;right:calc(var(--pr) - 8px);top:50%;transform:translateY(-50%);width:32px;height:84px;border-radius:16px;background:var(--surface);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;animation:fade .35s var(--ease)}
+.panelTab::before{content:"";position:absolute;inset:-10px -8px}
+.panelTab svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panelTab i{width:13px;height:13px;border-radius:50%;box-sizing:border-box;background:var(--x);transition:background .3s}
+.panelTab i.o{background:none;border:3px solid var(--o)}
+.endFloat{position:absolute;right:calc(var(--pr) - 10px);bottom:12px;flex:none;width:36px;min-height:0;padding:16px 0;border-radius:18px;writing-mode:vertical-rl;font-size:14px;animation:fade .3s var(--ease)}
 #root.full header,#root.full .seg,#root.full .tile.d,#root.full .fullBtn{display:none}
 #root.full .stage{grid-column:1;grid-row:1 / -1;min-width:0}
 #root.full .statusWrap{grid-column:2;grid-row:1}
@@ -200,10 +214,9 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 #root.full .tile::after{left:12px;right:auto;width:28px}
 #root.full .actions{grid-column:2;grid-row:3;align-self:end;flex-wrap:wrap;gap:8px}
 #root.full .actions .btn{flex:1 1 40%;min-height:42px;font-size:14px}
-#root.full .actions #exitFull{flex-basis:100%}
 @media (orientation:portrait){
   #root.full{position:fixed;top:0;left:0;width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
-  #root.full .app{padding:12px calc(14px + env(safe-area-inset-bottom,0px)) 12px calc(14px + env(safe-area-inset-top,0px))}
+  #root.full .app{--pr:calc(14px + env(safe-area-inset-bottom,0px));padding:12px var(--pr) 12px calc(14px + env(safe-area-inset-top,0px))}
 }
 
 /* bottom sheets */
@@ -311,8 +324,14 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
     <button type="button" class="btn" id="endBtn" hidden>End turn</button>
     <button type="button" class="btn" id="leaveBtn" hidden>Leave</button>
     <button type="button" class="btn" id="roundBtn">New round</button>
-    <button type="button" class="btn" id="exitFull" hidden>Exit full screen</button>
+    <button type="button" class="btn" id="hidePanel" hidden>Hide ›</button>
+    <button type="button" class="btn" id="exitFull" hidden aria-label="Exit full screen">Exit</button>
   </div>
+  <button type="button" class="panelTab" id="panelTab" hidden aria-label="Show the side panel">
+    <i id="tabDot"></i>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>
+  </button>
+  <button type="button" class="btn primary endFloat" id="endFloat" hidden>End turn</button>
 </main>
 
 <div class="scrim" id="scrim"></div>
@@ -351,7 +370,7 @@ var boardEl=$("board"), winLine=$("winLine"), lobby=$("lobby");
 var NS="http://www.w3.org/2000/svg";
 
 /* ---------- settings (one viewer's conveniences) ---------- */
-var settings={game:"ttt",level:"medium",n:3,match:0,timer:0,sound:0,nx:"",no:""};
+var settings={game:"ttt",level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
 if(["ttt","telo","dimy","sivy"].indexOf(settings.game)<0)settings.game="ttt";
 if([3,4,5].indexOf(settings.n)<0)settings.n=3;
@@ -902,8 +921,10 @@ function runClock(g,active,enforce){
 function fitBoard(){ /* in full screen the board takes all the room the stage has */
   var g=current();
   if(!full||!g){boardEl.style.width="";return;}
-  var st=boardEl.parentNode;
-  boardEl.style.width=Math.floor(Math.min(st.clientWidth,st.clientHeight*g.cols/g.rows))+"px";
+  var app=$("root").querySelector(".app"),cs=getComputedStyle(app); /* sized from the final layout, so it can animate */
+  var w=app.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(settings.panel?190:42);
+  var h=app.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  boardEl.style.width=Math.max(120,Math.floor(Math.min(w,h*g.cols/g.rows)))+"px";
 }
 function setFull(on){
   full=on;
@@ -925,13 +946,30 @@ document.addEventListener("fullscreenchange",function(){if(!document.fullscreenE
 window.addEventListener("resize",fitBoard);
 $("fullBtn").addEventListener("click",function(){setFull(true)});
 $("exitFull").addEventListener("click",function(){setFull(false)});
+function setPanel(on){settings.panel=on?1:0;saveSettings();render();}
+$("hidePanel").addEventListener("click",function(){setPanel(false)});
+$("panelTab").addEventListener("click",function(){setPanel(true)});
+(function(){ /* swipe the panel away, or swipe the tab to bring it back */
+  var start=null;
+  var along=function(t){return window.matchMedia("(orientation:portrait)").matches?t.clientY:t.clientX}; /* the page is turned a quarter when upright */
+  ["statusWrap","score","actions","panelTab"].forEach(function(k){
+    var el=document.querySelector("."+k);
+    el.addEventListener("touchstart",function(e){start=full?along(e.touches[0]):null},{passive:true});
+    el.addEventListener("touchend",function(e){
+      if(start===null)return;var d=along(e.changedTouches[0])-start;start=null;
+      if(d>40&&settings.panel)setPanel(false);else if(d<-40&&!settings.panel)setPanel(true);
+    },{passive:true});
+  });
+})();
 
 /* ---------- render ---------- */
 function render(still){
   var g0=current(),wide=!!g0&&g0.cols>g0.rows;
   if(full&&!wide)full=false;
-  $("root").classList.toggle("full",full);
-  $("fullBtn").hidden=!wide||full;$("exitFull").hidden=!full;
+  $("root").classList.toggle("full",full);$("root").classList.toggle("nopanel",full&&!settings.panel);
+  $("fullBtn").hidden=!wide||full;$("exitFull").hidden=!full;$("hidePanel").hidden=!full;
+  $("panelTab").hidden=!full||!!settings.panel;$("endFloat").hidden=true;
+  if(g0)$("tabDot").className=g0.turn==="O"?"o":"";
   fitBoard();
   $("seg").dataset.mode=mode;
   Array.prototype.forEach.call($("seg").querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",b.dataset.mode===mode)});
@@ -1016,6 +1054,7 @@ function render(still){
   $("endBtn").hidden=!chaining;$("endBtn").classList.toggle("primary",chaining&&!(hintMove&&!hintMove.stop));
   $("endBtn").classList.toggle("hinted",chaining&&!!hintMove&&!!hintMove.stop);
   if(chaining)rb.hidden=true;
+  $("endFloat").hidden=!(chaining&&full&&!settings.panel);
 
   var active=g.timer>0&&!r&&!waiting;
   var enforce=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&g.turn===me&&!net.readOnly);
@@ -1101,12 +1140,14 @@ $("hintBtn").addEventListener("click",function(){
   else hintMove=g.game==="telo"?teloBest(g.board,"X",10):{from:-1,to:hintChoice(g)};
   sel=-1;choice=null;render();
 });
-$("endBtn").addEventListener("click",function(){
+function endClick(){
   var g=current();if(!g||!isFano(g)||!g.chain||res(g))return;
   if(mode==="online"){if(myMark(g)!==g.turn||net.writing||net.readOnly)return;commit(endTurn(g));return;}
   if(mode==="cpu"&&g.turn!=="X")return;
   undo[mode].push(g);games[mode]=endTurn(g);changed();
-});
+}
+$("endBtn").addEventListener("click",endClick);
+$("endFloat").addEventListener("click",endClick);
 $("undoBtn").addEventListener("click",function(){
   if(mode==="online"||!undo[mode].length)return;
   clearTimeout(cpuTimer);games[mode]=undo[mode].pop();changed();

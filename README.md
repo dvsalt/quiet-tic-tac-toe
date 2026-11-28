@@ -49,8 +49,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v7`
-to `qttt-v8`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v8`
+to `qttt-v9`) so installed copies drop their old files.
 
 ## Files
 
