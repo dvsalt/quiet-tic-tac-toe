@@ -71,7 +71,20 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
 .clock.on{opacity:1}
 .clock i{display:block;height:100%;background:var(--muted);transform-origin:left;border-radius:3px}
 
-.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.veil{position:absolute;inset:0;display:none}
+.veil.show{display:block}
+.card{position:absolute;left:50%;top:50%;width:min(88%,300px);background:var(--bg);border-radius:24px;padding:22px 18px 14px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  box-shadow:0 16px 44px rgba(0,0,0,.2),0 0 0 1px var(--line);
+  opacity:0;visibility:hidden;transform:translate(-50%,calc(-50% + 64px)) scale(.9);
+  transition:opacity .22s,transform .22s,visibility 0s .22s}
+.card.show{opacity:1;visibility:visible;transform:translate(-50%,-50%);
+  transition:opacity .5s var(--ease) .6s,transform .65s var(--ease) .6s,visibility 0s .6s}
+.card h2{font-family:var(--display);font-weight:400;font-size:28px;overflow-wrap:anywhere}
+.card p{font-size:14px;color:var(--muted)}
+.card .big{flex:none;width:100%;min-height:64px;font-size:20px;border-radius:18px;margin-top:12px}
+.card small{font-size:12px;color:var(--muted);margin-top:8px}
 .board{position:relative;width:min(100%,46vh,380px);aspect-ratio:1;display:grid}
 .board svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .lines .grid line{stroke:var(--line);stroke-width:2.5;stroke-linecap:round}
@@ -200,6 +213,13 @@ h1{font-family:var(--display);font-weight:300;font-size:22px;letter-spacing:.14e
       </form>
       <p id="lobbyNote"></p>
     </div>
+    <div class="veil" id="veil"></div>
+    <div class="card" id="card" role="group" aria-label="Round over">
+      <h2 id="cardTitle"></h2>
+      <p id="cardSub"></p>
+      <button type="button" class="btn primary big" id="cardBtn">New round</button>
+      <small>Tap outside to see the board</small>
+    </div>
   </div>
 
   <div class="score" id="score">
@@ -272,6 +292,21 @@ function result(b,n){
     if(ok)return{mark:m,line:l};}
   return b.indexOf(".")<0?{mark:"D",line:null}:null;
 }
+/* A round is dead when neither player can still complete a line. Without a timer the
+   turn order is fixed, so a line also needs enough remaining moves to be filled. */
+function dead(g){
+  var b=g.board,L=linesFor(g.n),e=0,i,j;
+  for(i=0;i<b.length;i++)if(b[i]===".")e++;
+  if(!e)return false;
+  var mx=g.timer?e:(g.turn==="X"?Math.ceil(e/2):Math.floor(e/2)), mo=g.timer?e:e-mx;
+  for(i=0;i<L.length;i++){var x=0,o=0,l=L[i];
+    for(j=0;j<l.length;j++){if(b[l[j]]==="X")x++;else if(b[l[j]]==="O")o++;}
+    var free=l.length-x-o;
+    if(!o&&free<=mx)return false;
+    if(!x&&free<=mo)return false;}
+  return true;
+}
+function res(g){return result(g.board,g.n)||(dead(g)?{mark:"D",line:null,early:true}:null)}
 function other(m){return m==="X"?"O":"X"}
 function empty(n){return new Array(n*n+1).join(".")}
 function fresh(base){
@@ -281,7 +316,7 @@ function fresh(base){
 }
 function applyMove(g,i){
   var b=g.board.slice(0,i)+g.turn+g.board.slice(i+1), nx=Object.assign({},g,{board:b,turn:other(g.turn)});
-  var r=result(b,g.n);
+  var r=res(nx);
   if(r){
     if(r.mark==="X")nx.sx=g.sx+1; else if(r.mark==="O")nx.so=g.so+1; else nx.sd=g.sd+1;
     nx.log=g.log.concat([{r:g.round,w:r.mark,b:b}]).slice(-20);
@@ -371,7 +406,7 @@ function hintChoice(g){
 /* ---------- state ---------- */
 var mode="local";
 var games={local:fresh(),cpu:fresh()}, undo={local:[],cpu:[]};
-var cpuTimer=null, hintCell=-1;
+var cpuTimer=null, hintCell=-1, peek=false;
 var net={db:null,user:null,me:null,ready:false,code:null,ref:null,unsub:null,game:null,
          state:"idle",note:"",timer:null,writing:false,joined:false,readOnly:false};
 function current(){return mode==="online"?net.game:games[mode]}
@@ -403,7 +438,7 @@ function sfx(prev,next){
   var placed=null;for(var i=0;i<next.board.length;i++)if(next.board[i]!=="."&&before[i]==="."){placed=next.board[i];}
   if(!placed)return;
   tone(placed==="X"?392:330,0,.22);
-  var r=result(next.board,next.n);
+  var r=res(next);
   if(r&&r.mark==="D")tone(262,.2,.4);
   else if(r){tone(523,.2,.3);tone(659,.34,.45);}
 }
@@ -431,7 +466,7 @@ function markSVG(m,still){
 }
 function paintBoard(g,canPlay,still){
   if(builtN!==g.n)build(g.n);
-  var n=g.n,r=result(g.board,n);
+  var n=g.n,r=res(g);
   for(var i=0;i<n*n;i++){
     var m=g.board[i];
     if(shown[i]!==m){cells[i].innerHTML=m==="."?"":markSVG(m,still);shown[i]=m;}
@@ -483,7 +518,7 @@ function runClock(g,active,enforce){
   void bar.offsetWidth;
   bar.style.transition="transform "+g.timer+"s linear";bar.style.transform="scaleX(0)";
   if(enforce)clockT=setTimeout(function(){
-    var c=current();if(!c||c.board!==g.board||c.turn!==g.turn||c.round!==g.round||result(c.board,c.n))return;
+    var c=current();if(!c||c.board!==g.board||c.turn!==g.turn||c.round!==g.round||res(c))return;
     var passed=Object.assign({},c,{turn:other(c.turn)});
     if(mode==="online")commit(passed);else{games[mode]=passed;changed();}
   },g.timer*1000);
@@ -507,9 +542,10 @@ function render(still){
     $("lobbyNote").textContent=net.note||"Your friend opens this same page and types your 4-letter code. Board, match and timer come from your settings.";
     var off=busy||net.state==="off";
     $("createBtn").disabled=off;$("joinBtn").disabled=off;$("codeInput").disabled=off;
+    $("card").classList.remove("show");$("veil").classList.remove("show");
     runClock(null,false);return;
   }
-  var r=result(g.board,g.n), mw=matchWinner(g), me=myMark(g), waiting=mode==="online"&&!g.o;
+  var r=res(g), mw=matchWinner(g), me=myMark(g), waiting=mode==="online"&&!g.o;
   var canPlay=mode==="local"||(mode==="cpu"?g.turn==="X":!!me&&!waiting&&g.turn===me&&!net.readOnly);
   paintBoard(g,canPlay,still);paintScore(g,!!r||waiting);
 
@@ -518,7 +554,7 @@ function render(still){
   else if(mw){main=wonText(nameOf(g,mw))+" the match";sub="Best of "+g.match+", "+g.sx+" to "+g.so;}
   else if(r){
     main=r.mark==="D"?"A draw":wonText(nameOf(g,r.mark));
-    sub=g.match?"Best of "+g.match+" · first to "+(g.match+1)/2:mode==="online"?"Either of you can start a new round":"Tap New round to go again";
+    sub=r.early?"No winning line left":g.match?"Best of "+g.match+" · first to "+(g.match+1)/2:mode==="online"?"Either of you can start a new round":"Tap New round to go again";
   }else{
     var who=nameOf(g,g.turn);
     main=who==="You"?"Your turn":mode==="cpu"?"Computer is thinking":mode==="online"&&me?who+"'s turn":who+" to play";
@@ -539,6 +575,16 @@ function render(still){
   rb.textContent=mw?"New match":"New round";
   rb.disabled=mode==="online"&&(!me||!r||net.readOnly);
   rb.classList.toggle("primary",!!r&&(mode!=="online"||!!me));
+  /* round over: the New round control moves to a card in the middle of the board */
+  if(!r)peek=false;
+  var showCard=!!r&&!waiting&&!peek&&(mode!=="online"||(!!me&&!net.readOnly));
+  $("card").classList.toggle("show",showCard);$("veil").classList.toggle("show",showCard);
+  if(r){
+    $("cardTitle").textContent=main;
+    $("cardSub").textContent=mw?"Best of "+g.match+", "+g.sx+" to "+g.so:r.early?"No winning line left":g.sx+" · "+g.sd+" · "+g.so;
+    $("cardBtn").textContent=mw?"New match":"New round";
+  }
+  rb.hidden=showCard;
   $("undoBtn").disabled=!undo[mode]||!undo[mode].length;
   $("hintBtn").hidden=mode!=="cpu";$("hintBtn").disabled=g.turn!=="X"||!!r;
 
@@ -554,9 +600,9 @@ function changed(){
   hintCell=-1;render();
   clearTimeout(cpuTimer);
   var g=games.cpu;
-  if(mode==="cpu"&&g.turn==="O"&&!result(g.board,g.n)){
+  if(mode==="cpu"&&g.turn==="O"&&!res(g)){
     cpuTimer=setTimeout(function(){
-      var c=games.cpu;if(mode!=="cpu"||c.turn!=="O"||result(c.board,c.n))return;
+      var c=games.cpu;if(mode!=="cpu"||c.turn!=="O"||res(c))return;
       var nx=applyMove(c,cpuChoice(c));sfx(c,nx);games.cpu=nx;changed();
     },520);
   }
@@ -564,11 +610,11 @@ function changed(){
 function play(i){
   var g=current();if(!g)return;
   if(mode!=="online"){
-    if(g.board[i]!=="."||result(g.board,g.n)||(mode==="cpu"&&g.turn!=="X"))return;
+    if(g.board[i]!=="."||res(g)||(mode==="cpu"&&g.turn!=="X"))return;
     undo[mode].push(g);var nx=applyMove(g,i);sfx(g,nx);games[mode]=nx;changed();return;
   }
   var me=myMark(g);
-  if(!me||!g.o||g.turn!==me||g.board[i]!=="."||result(g.board,g.n)||net.writing||net.readOnly){nudge();return;}
+  if(!me||!g.o||g.turn!==me||g.board[i]!=="."||res(g)||net.writing||net.readOnly){nudge();return;}
   var n2=applyMove(g,i);sfx(g,n2);commit(n2);
 }
 function commit(next){
@@ -580,14 +626,17 @@ function commit(next){
     render();
   });
 }
-$("roundBtn").addEventListener("click",function(){
+function newRound(){
   var g=current();if(!g)return;
   if(mode!=="online"){undo[mode]=[];games[mode]=nextRound(g);changed();return;}
-  if(!result(g.board,g.n)||net.writing)return;
+  if(!res(g)||net.writing)return;
   commit(nextRound(g));
-});
+}
+$("roundBtn").addEventListener("click",newRound);
+$("cardBtn").addEventListener("click",newRound);
+$("veil").addEventListener("click",function(){peek=true;render();});
 $("hintBtn").addEventListener("click",function(){
-  var g=games.cpu;if(mode!=="cpu"||g.turn!=="X"||result(g.board,g.n))return;
+  var g=games.cpu;if(mode!=="cpu"||g.turn!=="X"||res(g))return;
   hintCell=hintChoice(g);render();
 });
 $("undoBtn").addEventListener("click",function(){
