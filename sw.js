@@ -1,5 +1,5 @@
 // Offline support: pages are fetched fresh when online, everything falls back to the cache.
-const CACHE = "qttt-v8";
+const CACHE = "qttt-v9";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png",
   "fonts/figtree-latin-wght-normal.woff2", "fonts/figtree-latin-ext-wght-normal.woff2",
   "fonts/jost-latin-wght-normal.woff2", "fonts/jost-latin-ext-wght-normal.woff2"];

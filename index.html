@@ -90,11 +90,11 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .lines .grid line{stroke:var(--line);stroke-width:2.5;stroke-linecap:round}
 .lines .win{stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
 .lines .win.on{opacity:.85;animation:draw .5s .15s var(--ease) forwards}
-.cell{display:flex;align-items:center;justify-content:center;border-radius:14px;transition:background .25s,transform .15s;min-width:0;min-height:0}
+.cell{padding:0;display:flex;align-items:center;justify-content:center;border-radius:14px;transition:background .25s,transform .15s;min-width:0;min-height:0}
 .cell:not(:disabled):active{transform:scale(.94);background:var(--surface)}
 @media (hover:hover){.cell:not(:disabled):hover{background:var(--surface)}}
 .cell:disabled{cursor:default}
-.cell svg{width:100%;height:100%;transition:opacity .4s}
+.cell svg{width:100%;height:100%;transition:opacity .4s;pointer-events:none} /* a piece gliding past must not catch taps meant for the point under it */
 .cell.dim svg{opacity:.3}
 .cell{position:relative}
 .cell.hint::after{content:"";position:absolute;inset:14%;border-radius:50%;border:2px dashed var(--x);animation:hint 1.6s ease-in-out infinite alternate}
@@ -103,7 +103,9 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .stone.x{fill:var(--x)}
 .stone.o{fill:var(--bg);stroke:var(--o);stroke-width:9}
 .stone.still{animation:none}
-.stone.o.big{stroke-width:13}
+.stone.o.big{stroke-width:12}
+.board.flash .cell.can svg,.board.flash .cell.sel svg,.board.flash .cell.pick svg{animation:won .55s var(--ease)}
+.board.flash .cell.target::after{animation:won .55s var(--ease)}
 .stone.out{animation:out .34s var(--ease) forwards}
 @keyframes out{to{transform:scale(.3);opacity:0}}
 .board.wide{width:100%}
@@ -201,6 +203,10 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .panelTab svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .panelTab i{width:13px;height:13px;border-radius:50%;box-sizing:border-box;background:var(--x);transition:background .3s}
 .panelTab i.o{background:none;border:3px solid var(--o)}
+.panelTab i.busy{animation:hint .7s ease-in-out infinite alternate}
+.ministat{position:absolute;left:0;right:0;bottom:0;display:none;text-align:center;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#root.full.nopanel .ministat{display:block}
+#root.full.nopanel .stage{padding-bottom:22px}
 .endFloat{position:absolute;right:calc(var(--pr) - 10px);bottom:12px;flex:none;width:36px;min-height:0;padding:16px 0;border-radius:18px;writing-mode:vertical-rl;font-size:14px;animation:fade .3s var(--ease)}
 #root.full header,#root.full .seg,#root.full .tile.d,#root.full .fullBtn{display:none}
 #root.full .stage{grid-column:1;grid-row:1 / -1;min-width:0}
@@ -303,6 +309,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
     <button type="button" class="fullBtn" id="fullBtn" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen
     </button>
+    <div class="ministat" id="mini" aria-hidden="true"></div>
     <div class="veil" id="veil"></div>
     <div class="card" id="card" role="group" aria-label="Round over">
       <h2 id="cardTitle"></h2>
@@ -601,7 +608,7 @@ function fanoCpu(g){
   var rnd=function(a){return a[Math.floor(Math.random()*a.length)]};
   if(settings.level==="easy")return{move:rnd(ms)};
   if(settings.level==="medium")return fanoThink(g,"O",300,2); /* looks only one reply ahead */
-  return fanoThink(g,"O",settings.thinkMs||650);
+  return fanoThink(g,"O",settings.thinkMs||500);
 }
 function empty(n){return new Array(n*n+1).join(".")}
 function startBoard(game,n){return FANO[game]?fanoStart(FANO[game].cols,FANO[game].rows):empty(n)}
@@ -702,7 +709,7 @@ function hintChoice(g){
 /* ---------- state ---------- */
 var mode="local";
 var games={local:fresh(),cpu:fresh()}, undo={local:[],cpu:[]};
-var cpuTimer=null, hintMove=null, sel=-1, choice=null, peek=false, full=false, nativeFull=false;
+var cpuTimer=null, hintMove=null, sel=-1, choice=null, peek=false, full=false, nativeFull=false, missTap=false, cpuDoneAt=0, flashT=null;
 var net={db:null,user:null,me:null,ready:false,code:null,ref:null,unsub:null,game:null,
          state:"idle",note:"",timer:null,writing:false,joined:false,readOnly:false};
 function current(){return mode==="online"?net.game:games[mode]}
@@ -768,14 +775,14 @@ function build(g){
   }else for(var k=1;k<cols;k++){var p=300*k/cols;line([p,8,p,292]);line([8,p,292,p]);}
   for(var i=0;i<cols*rows;i++){(function(i){
     var c=document.createElement("button");c.type="button";c.className="cell";
-    c.addEventListener("click",function(){play(i)});
+    c.addEventListener("click",function(e){play(i,e)});
     boardEl.appendChild(c);cells.push(c);shown.push(".");
   })(i);}
   winLine.classList.remove("on");
 }
 function markSVG(m,still,telo,big){
   var s=still?" still":"";
-  if(big)return '<svg viewBox="0 0 100 100"><circle class="stone '+(m==="X"?"x":"o big")+s+'" cx="50" cy="50" r="'+(m==="X"?42:35)+'"/></svg>';
+  if(big)return '<svg viewBox="0 0 100 100"><circle class="stone '+(m==="X"?"x":"o big")+s+'" cx="50" cy="50" r="'+(m==="X"?39:33)+'"/></svg>';
   if(telo)return '<svg viewBox="0 0 100 100"><circle class="stone '+(m==="X"?"x":"o")+s+'" cx="50" cy="50" r="'+(m==="X"?27:23)+'"/></svg>';
   return m==="X"
     ?'<svg viewBox="0 0 100 100"><line class="mark x'+s+'" pathLength="1" x1="29" y1="29" x2="71" y2="71"/><line class="mark x b'+s+'" pathLength="1" x1="71" y1="29" x2="29" y2="71"/></svg>'
@@ -817,7 +824,8 @@ function paintFano(g,canPlay,still){
       }
       shown[i]=m;
     }
-    cell.disabled=!canPlay||!!r||!(choice||v.from[i]||v.to[i]);
+    cell.disabled=!canPlay||!!r; /* every point answers a tap, so a wrong one can say so */
+    cell.toggleAttribute("data-ok",canPlay&&!r&&!!(choice||v.from[i]||v.to[i]));
     cell.classList.toggle("sel",v.s===i&&!choice);
     cell.classList.toggle("target",!!v.to[i]&&!choice);
     cell.classList.toggle("pick",!!v.pick[i]);
@@ -923,7 +931,7 @@ function fitBoard(){ /* in full screen the board takes all the room the stage ha
   if(!full||!g){boardEl.style.width="";return;}
   var app=$("root").querySelector(".app"),cs=getComputedStyle(app); /* sized from the final layout, so it can animate */
   var w=app.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(settings.panel?190:42);
-  var h=app.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  var h=app.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(settings.panel?0:22);
   boardEl.style.width=Math.max(120,Math.floor(Math.min(w,h*g.cols/g.rows)))+"px";
 }
 function setFull(on){
@@ -969,7 +977,7 @@ function render(still){
   $("root").classList.toggle("full",full);$("root").classList.toggle("nopanel",full&&!settings.panel);
   $("fullBtn").hidden=!wide||full;$("exitFull").hidden=!full;$("hidePanel").hidden=!full;
   $("panelTab").hidden=!full||!!settings.panel;$("endFloat").hidden=true;
-  if(g0)$("tabDot").className=g0.turn==="O"?"o":"";
+  if(g0)$("tabDot").className=(g0.turn==="O"?"o":"")+(mode==="cpu"&&g0.turn==="O"&&!res(g0)?" busy":"");
   fitBoard();
   $("seg").dataset.mode=mode;
   Array.prototype.forEach.call($("seg").querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",b.dataset.mode===mode)});
@@ -1018,7 +1026,7 @@ function render(still){
       if(mode==="local"||(mode==="online"&&!me))main=who+" to move";
       sub=!canPlay?(mode==="online"&&!me?"You are watching this game":"")
          :choice?"Tap the pieces you want to capture"
-         :g.chain?"Capture again, or end your turn"
+         :g.chain?"Same piece: capture again, or end your turn"
          :fv.s>=0?"Now tap where it goes"
          :fv.mustCapture?"You must capture. Tap a marked piece"
          :"Tap a piece, then a point next to it";
@@ -1026,6 +1034,7 @@ function render(still){
   }
   if(mode==="online"&&net.note)sub=net.note;
   setStatus(main,sub);
+  $("mini").textContent=main+(sub?" · "+sub:"");
   if(waiting&&!net.note){
     var s=$("statusSub"),chip=document.createElement("span"),cp=document.createElement("button");
     chip.className="code";chip.textContent=net.code;cp.type="button";cp.textContent="Copy";
@@ -1075,7 +1084,7 @@ function changed(){
       if(isFano(c)){var fo=fanoCpu(c);nx=!fo?Object.assign({},c,{turn:"X",chain:null}):fo.stop?endTurn(c):applyFano(c,fo.move);}
       else if(c.game!=="telo")nx=applyMove(c,cpuChoice(c));
       else{var mv=teloCpu(c);nx=mv?applyTelo(c,mv.from,mv.to):Object.assign({},c,{turn:"X"});}
-      sfx(c,nx);games.cpu=nx;changed();
+      sfx(c,nx);games.cpu=nx;changed();cpuDoneAt=performance.now();
     },520);
   }
 }
@@ -1094,6 +1103,7 @@ function fanoTap(g,i){
     if(opts.length===2){choice={A:opts[0].type==="A"?opts[0]:opts[1],W:opts[0].type==="W"?opts[0]:opts[1]};hintMove=null;render();return null;}
   }
   if(!g.chain&&g.board[i]===g.turn&&ms.some(function(m){return m.from===i})){sel=sel===i?-1:i;hintMove=null;render();return null;}
+  missTap=true; /* nothing legal there */
   return null;
 }
 function step(g,i){ /* the next state, or null when the tap only changed the selection */
@@ -1104,16 +1114,23 @@ function step(g,i){ /* the next state, or null when the tap only changed the sel
   if(sel>=0&&g.board[i]==="."&&ADJ[sel].indexOf(i)>=0){var f=sel;sel=-1;return applyTelo(g,f,i);}
   return null;
 }
-function play(i){
+function wrongTap(){ /* shake the board and pulse what can be tapped */
+  nudge();boardEl.classList.remove("flash");void boardEl.offsetWidth;boardEl.classList.add("flash");
+  clearTimeout(flashT);flashT=setTimeout(function(){boardEl.classList.remove("flash")},600);
+}
+function play(i,e){
   var g=current();if(!g||res(g))return;
+  /* a tap made while the computer was still thinking was aimed at the old position: drop it */
+  if(e&&e.isTrusted&&e.timeStamp&&e.timeStamp<cpuDoneAt)return;
+  missTap=false;
   if(mode!=="online"){
     if(mode==="cpu"&&g.turn!=="X")return;
-    var nx=step(g,i);if(!nx)return;
+    var nx=step(g,i);if(!nx){if(missTap)wrongTap();return;}
     undo[mode].push(g);sfx(g,nx);games[mode]=nx;changed();return;
   }
   var me=myMark(g);
   if(!me||!g.o||g.turn!==me||net.writing||net.readOnly){nudge();return;}
-  var n2=step(g,i);if(!n2)return;
+  var n2=step(g,i);if(!n2){if(missTap)wrongTap();return;}
   sfx(g,n2);commit(n2);
 }
 function commit(next){
