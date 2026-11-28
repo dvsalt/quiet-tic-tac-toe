@@ -2,6 +2,8 @@
 
 A calm, minimalist tic tac toe that installs to your phone's home screen and works offline.
 
+**Play it:** https://dvsalt.github.io/quiet-tic-tac-toe/
+
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - 3 × 3, 4 × 4 and 5 × 5 boards (four in a row wins on the larger ones)
 - Endless play, Best of 3 or Best of 5
@@ -9,17 +11,35 @@ A calm, minimalist tic tac toe that installs to your phone's home screen and wor
 - Player names and a list of past rounds
 - Light and dark themes
 
-## Put it online
-
-1. In this repository, open **Settings → Pages**.
-2. Under **Build and deployment**, choose **Deploy from a branch**, pick the `main` branch and the `/ (root)` folder, then save.
-3. After a minute or two the game is live at `https://<your-username>.github.io/<repository-name>/`.
-
 ## Install it on a phone
 
-Open the address above, then use the browser menu:
+Open the link above in your browser, then use the browser menu:
 
 - **iPhone (Safari):** Share → Add to Home Screen
-- **Android (Chrome):** menu → Add to Home screen / Install app
+- **Android (Chrome):** menu → Install app / Add to Home screen
 
-Everything is in `index.html`; `sw.js` handles offline use and `manifest.webmanifest` describes the app and its icons.
+After the first visit the game works without an internet connection.
+
+## Privacy
+
+The game has no accounts and no server, and it makes no requests to other sites. Your settings and
+the names you type are kept only in your own browser's storage.
+
+## How it is published
+
+GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
+files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v2`
+to `qttt-v3`) so installed copies drop their old files.
+
+## Files
+
+- `index.html`: the whole game (markup, styles and script)
+- `sw.js`: offline support
+- `manifest.webmanifest` and the `icon-*.png` files: the app's name and icons
+- `fonts/`: Figtree and Jost, bundled with the app
+
+## Credits
+
+The fonts are Figtree and Jost, both under the SIL Open Font License 1.1. Their licenses are in
+`fonts/LICENSE-figtree.txt` and `fonts/LICENSE-jost.txt`.
