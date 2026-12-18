@@ -10,7 +10,7 @@ A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy 
   - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
   - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
   - Katro: the Malagasy sowing game, with two or three rows of pits per player
-  - 1D: a one-player reaction game on a single line of lights
+  - 1D: a reaction game on a single line of lights, for one player or two sharing the colours
 - A full screen landscape mode for the wide Fanoron-tsivy board
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
@@ -63,6 +63,11 @@ Settings has a Calm speed (the default, a little over half speed) and the Origin
 buttons can sit along the bottom or be stacked on the left or right. On a keyboard, use the left,
 down and right arrows (or A, S, D).
 
+**Two together.** Settings can switch 1D to two players on one phone. One player takes red on the
+left, the other takes yellow and blue on the right. Each press fires at once, and a press within a
+fifth of a second of your partner's joins the same shot, so orange, purple and white need you both.
+Two-player rounds keep their own best scores.
+
 The game design and its timings come from DDlab's
 [1D LED game](https://github.com/DDlabAU/1D_LED_GAME), a physical build with an LED strip and
 arcade buttons. The code here is written from scratch for the browser.
@@ -85,8 +90,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v14`
-to `qttt-v15`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v15`
+to `qttt-v16`) so installed copies drop their old files.
 
 ## Files
 

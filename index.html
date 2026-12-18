@@ -275,6 +275,14 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .pads.side.left{left:calc(18px + env(safe-area-inset-left,0px))}
 .pads.side.right{right:calc(18px + env(safe-area-inset-right,0px))}
 .pads.side .pad{width:78px;height:78px}
+.pads.duo{position:absolute;inset:0;display:block;padding:0;z-index:2;pointer-events:none}
+.pads.duo .pad{position:absolute;top:54%;width:78px;height:78px;pointer-events:auto}
+.pads.duo .pad.r{left:calc(18px + env(safe-area-inset-left,0px));margin-top:-39px}
+.pads.duo .pad.y{right:calc(18px + env(safe-area-inset-right,0px));margin-top:-86px}
+.pads.duo .pad.b{right:calc(18px + env(safe-area-inset-right,0px));margin-top:8px}
+.pads.duo::before,.pads.duo::after{position:absolute;width:78px;text-align:center;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.pads.duo::before{content:"Player 1";left:calc(18px + env(safe-area-inset-left,0px));top:calc(54% - 66px)}
+.pads.duo::after{content:"Player 2";right:calc(18px + env(safe-area-inset-right,0px));top:calc(54% - 113px)}
 
 /* bottom sheets */
 .scrim{position:fixed;z-index:20;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
@@ -434,11 +442,12 @@ var boardEl=$("board"), winLine=$("winLine"), lobby=$("lobby");
 var NS="http://www.w3.org/2000/svg";
 
 /* ---------- settings (one viewer's conveniences) ---------- */
-var settings={game:"ttt",kboard:"2x6",pace:"calm",lspeed:"calm",lpads:"bottom",level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
+var settings={game:"ttt",kboard:"2x6",pace:"calm",lspeed:"calm",lpads:"bottom",lco:0,level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
 if(["ttt","telo","dimy","sivy","katro","line"].indexOf(settings.game)<0)settings.game="ttt";
 if(["calm","original"].indexOf(settings.lspeed)<0)settings.lspeed="calm";
 if(["bottom","left","right"].indexOf(settings.lpads)<0)settings.lpads="bottom";
+settings.lco=settings.lco?1:0;
 if(["2x6","2x8","3x6"].indexOf(settings.kboard)<0)settings.kboard="2x6";
 if(["calm","normal","quick"].indexOf(settings.pace)<0)settings.pace="calm";
 if([3,4,5].indexOf(settings.n)<0)settings.n=3;
@@ -1242,8 +1251,10 @@ var LUNLOCK=[[4,10],[5,30],[6,60],[3,120],[7,180]]; /* colour, seconds until it 
 var LLAP=[7,6,3,5,1,2];
 var lineWas=false;
 var line={state:"off",blocks:[],shots:[],fx:[],score:0,t:0,lastSpawn:0,intro:[],pend:0,pendAt:0,raf:0,last:0,
-  note:"",noteT:0,overT:0,record:false,card:false,cardOff:false,idleT:0,best:{calm:0,original:0},w:0,h:0,off:"#333",muted:"#888",shownMain:null,shownSub:null};
-try{var lb=JSON.parse(localStorage.getItem("qttt-line")||"null");if(lb){["calm","original"].forEach(function(k){if(Number.isFinite(lb[k])&&lb[k]>0)line.best[k]=Math.floor(lb[k])});}}catch(e){}
+  note:"",noteT:0,overT:0,record:false,card:false,cardOff:false,idleT:0,best:{calm:0,original:0,calm2:0,original2:0},w:0,h:0,off:"#333",muted:"#888",shownMain:null,shownSub:null};
+try{var lb=JSON.parse(localStorage.getItem("qttt-line")||"null");if(lb){["calm","original","calm2","original2"].forEach(function(k){if(Number.isFinite(lb[k])&&lb[k]>0)line.best[k]=Math.floor(lb[k])});}}catch(e){}
+function lKey(){return(settings.lspeed==="original"?"original":"calm")+(settings.lco?"2":"")} /* which best score applies */
+var LMERGE=200; /* two players: presses this close together, in ms, become one mixed shot */
 function lSlow(){return settings.lspeed==="original"?1:1.75}
 function lMix(a,b,d){return a+(b-a)*d}
 function lineIdle(){
@@ -1283,19 +1294,25 @@ function lFront(pos,mask){ /* a wrong shot's block, pushed towards the player if
 }
 function lBuzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
 function lShoot(mask){
-  line.shots.push({p:0,m:mask});lBuzz(12);
+  line.shots.push({p:0,m:mask,t0:performance.now()});lBuzz(12);
   if(settings.sound)tone(250+mask*42,0,.09);
 }
 function lPress(bit){
   if(line.state==="idle"){lineStart();return;} /* the first press only starts the round */
   if(line.state==="over"){if(!line.card&&line.overT>1.2){line.state="idle";lineIdle();}return;}
   if(line.state!=="play")return;
+  if(settings.lco){ /* each press fires at once; a partner's press just after it joins the same shot */
+    var last=line.shots[line.shots.length-1];
+    if(last&&performance.now()-last.t0<=LMERGE&&!(last.m&bit)){last.m|=bit;lBuzz(12);if(settings.sound)tone(250+last.m*42,0,.09);}
+    else lShoot(bit);
+    return;
+  }
   if(!line.pend)line.pendAt=performance.now();
   line.pend|=bit;
 }
 function lOver(){
   line.state="over";line.overT=0;line.pend=0;line.card=false;line.cardOff=false;
-  var k=settings.lspeed==="original"?"original":"calm";
+  var k=lKey();
   line.record=line.score>line.best[k];
   if(line.record){line.best[k]=line.score;try{localStorage.setItem("qttt-line",JSON.stringify(line.best))}catch(e){}}
   lBuzz(60);
@@ -1372,7 +1389,7 @@ function lDraw(){
   }
   ctx.shadowBlur=0;ctx.globalAlpha=1;
   /* a key to the mixed colours seen so far, on the side away from the buttons */
-  var mixes=line.intro.filter(function(m){return m!==4}),right=settings.lpads==="left";
+  var mixes=line.intro.filter(function(m){return m!==4}),right=!settings.lco&&settings.lpads==="left";
   if(line.state==="play"&&mixes.length){
     var dot=function(cx,cy,m){ctx.fillStyle="rgb("+LRGB[m].join(",")+")";ctx.beginPath();ctx.arc(cx,cy,5.5,0,Math.PI*2);ctx.fill();};
     ctx.font="12px sans-serif";ctx.textBaseline="middle";ctx.textAlign="center";
@@ -1384,10 +1401,10 @@ function lDraw(){
   }
 }
 function lStatus(){
-  var k=settings.lspeed==="original"?"original":"calm",best=line.best[k],main,sub;
+  var k=lKey(),best=line.best[k],main,sub;
   if(line.state==="play"){main=String(line.score);sub=line.noteT>0&&line.note?line.note:best?"Best "+best:"Match each block's colour";}
   else if(line.state==="over"){main=line.record?"New best: "+line.score:"Score "+line.score;sub=line.record?"":"Best "+best;}
-  else{main="Tap a colour to start";sub=best?"Best "+best:"Shoot each block with its own colour";}
+  else{main="Tap a colour to start";sub=settings.lco?"Red on the left, yellow and blue on the right"+(best?" · Best "+best:""):best?"Best "+best:"Shoot each block with its own colour";}
   if(main!==line.shownMain){line.shownMain=main;lastMain=main;clearTimeout(swapT);var m=$("statusMain");m.classList.remove("swap");m.textContent=main;}
   if(sub!==line.shownSub){line.shownSub=sub;$("statusSub").textContent=sub;}
   if(line.card){
@@ -1409,7 +1426,7 @@ function lFrame(ts){
 }
 function lineRender(){ /* called from render() whenever the 1D game is the one on screen */
   $("title").textContent=GAMES.line.title;
-  var pads=$("pads");pads.className="pads"+(settings.lpads==="bottom"?"":" side "+settings.lpads);
+  var pads=$("pads");pads.className="pads"+(settings.lco?" duo":settings.lpads==="bottom"?"":" side "+settings.lpads);
   if(peek){peek=false;line.card=false;line.cardOff=true;}
   if(line.state==="off"){line.state="idle";lineIdle();line.shownMain=line.shownSub=null;}
   lineSize();lDraw();lStatus();
@@ -1735,7 +1752,7 @@ var GAMES={
   telo:{title:"fanoron-telo",name:"Fanoron-telo",about:"Three pieces each. Place them, then move along the lines to make three in a row."},
   dimy:{title:"fanoron-dimy",name:"Fanoron-dimy",about:"Fanorona on the 5 × 5 board, 12 pieces each. Capture by approach or withdrawal."},
   sivy:{title:"fanoron-tsivy",name:"Fanoron-tsivy",about:"The full 9 × 5 board, 22 pieces each."},
-  line:{title:"1d",name:"1D",about:"A reaction game on one line of lights. Shoot each block with its own colour before it reaches you. One player."},
+  line:{title:"1d",name:"1D",about:"A reaction game on one line of lights. Shoot each block with its own colour before it reaches you. For one player, or two sharing the colours."},
   katro:{title:"katro",name:"Katro",about:"The sowing game. Sow marbles around your rows and capture across the middle."}
 };
 var gameEls=[];
@@ -1766,6 +1783,7 @@ function paintGames(){
 }
 $("openGames").addEventListener("click",function(){paintGames();showSheet($("sheetGames"),$("openGames"))});
 var ROWS=[
+  {key:"lco",label:"Players",only:"line",opts:[[0,"One"],[1,"Two together"]]},
   {key:"lspeed",label:"Speed",only:"line",opts:[["calm","Calm"],["original","Original"]]},
   {key:"lpads",label:"Buttons",only:"line",opts:[["bottom","Bottom"],["left","Left"],["right","Right"]]},
   {key:"level",label:"Computer level",not:"line",opts:[["easy","Easy"],["medium","Medium"],["hard","Unbeatable"]]},
@@ -1787,7 +1805,7 @@ ROWS.forEach(function(row){
       if(settings[row.key]===o[0])return;
       settings[row.key]=o[0];saveSettings();
       if(row.key==="sound"&&o[0])tone(392,0,.22);
-      if(row.key==="lspeed")lineIdle();
+      if(row.key==="lspeed"||row.key==="lco")lineIdle();
       if(row.rule){clearTimeout(cpuTimer);games={local:fresh(),cpu:fresh()};undo={local:[],cpu:[]};lastScore={};}
       paintSettings();changed();
     });
@@ -1802,11 +1820,15 @@ function paintSettings(){
   pillEls.forEach(function(p){
     p.el.setAttribute("aria-pressed",settings[p.row.key]===p.value);
     p.el.disabled=(!!p.row.rule&&locked)||(p.row.key==="n"&&settings.game!=="ttt");
+    if(p.row.key==="lpads")p.el.disabled=!!settings.lco;
     if(p.row.key==="level"&&p.value==="hard")p.el.textContent=settings.game==="ttt"?"Unbeatable":"Hard";
   });
   $("setHint").textContent=locked
     ?"Board, match and timer are fixed while you are in an online game. Leave it to change them."
-    :settings.game==="line"?"1D is for one player. Calm runs at a little over half the original speed, and each speed keeps its own best score. Buttons can sit along the bottom, or stacked on the left or right."
+    :settings.game==="line"?(settings.lco
+      ?"Two together: one player takes red on the left, the other takes yellow and blue on the right. Presses within a fifth of a second of each other become one mixed shot, so orange, purple and white need you both. The button position setting is for one player."
+      :"Calm runs at a little over half the original speed. Buttons can sit along the bottom, or stacked on the left or right. With two players, the colours are shared out between you.")
+      +" Each speed and player count keeps its own best score."
     :(settings.game==="ttt"?"On 4 × 4 and 5 × 5, four in a row wins. Unbeatable is exact on 3 × 3 and a strong player on larger boards. ":settings.game==="katro"?"Katro board is the number of rows each player owns and the pits in each row. ":"")
       +"When the timer runs out, the turn passes. Changing board, match or timer starts a fresh match. Pick the game from the menu at the top left.";
 }
@@ -1890,7 +1912,7 @@ function leave(note){
 $("leaveBtn").addEventListener("click",function(){leave("")});
 $("createBtn").addEventListener("click",function(){
   if(!net.db||!net.me)return;
-  if(settings.game==="line"){net.note="1D is for one player. Pick another game from the menu to play online.";render();return;}
+  if(settings.game==="line"){net.note="1D can't be played online. Pick another game from the menu.";render();return;}
   net.state="connecting";render();
   var tries=0;
   (function attempt(){
