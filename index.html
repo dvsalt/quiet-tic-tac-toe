@@ -38,7 +38,7 @@
   --x:#86AAA9; --o:#C9A398; color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;
   -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;overflow:hidden}
 button,input{font:inherit;color:inherit}
@@ -262,7 +262,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 
 /* 1D: one tall line of lights and three colour buttons */
 #root.arcade .seg,#root.arcade .score,#root.arcade .actions{display:none}
-#root.arcade .app{position:relative}
+#root.arcade .app{position:relative;touch-action:none} /* no dragging the page about while playing */
 .lineView{position:absolute;inset:0}
 .lineView canvas{display:block;width:100%;height:100%}
 .pads{display:flex;justify-content:center;gap:22px;padding:2px 0 6px;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -271,7 +271,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
   transition:transform .08s,filter .12s,box-shadow .12s}
 .pad.r{background:#CD7A72} .pad.y{background:#DAC068} .pad.b{background:#6C92C8}
 .pad.down{transform:scale(.93);filter:brightness(1.18);box-shadow:inset 0 -2px 6px rgba(0,0,0,.2),inset 0 2px 6px rgba(255,255,255,.3),0 0 18px rgba(255,255,255,.18)}
-.pads.side{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:16px;padding:0;z-index:2}
+.pads.side{position:absolute;top:54%;transform:translateY(-50%);flex-direction:column;gap:16px;padding:0;z-index:2} /* mid-screen, where a thumb rests */
 .pads.side.left{left:calc(18px + env(safe-area-inset-left,0px))}
 .pads.side.right{right:calc(18px + env(safe-area-inset-right,0px))}
 .pads.side .pad{width:78px;height:78px}
