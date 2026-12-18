@@ -1,15 +1,16 @@
 # Quiet Tic Tac Toe
 
-A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy fanorona, and katro) that installs to your phone's home screen and works offline.
+A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy fanorona, katro, and a one-line reaction game) that installs to your phone's home screen and works offline.
 
 **Play it:** https://dvsalt.github.io/quiet-tic-tac-toe/
 
-- Four games, chosen from the menu at the top left:
+- Six games, chosen from the menu at the top left:
   - Tic tac toe
   - Fanoron-telo: place three pieces each, then move them along the lines to make three in a row
   - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
   - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
   - Katro: the Malagasy sowing game, with two or three rows of pits per player
+  - 1D: a one-player reaction game on a single line of lights
 - A full screen landscape mode for the wide Fanoron-tsivy board
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
@@ -49,6 +50,23 @@ These follow the rules recorded by Alex de Voogt for the Betsileo game on 6 × 6
 Mancala World; other write-ups differ on when a capture happens. The two-row boards use the same
 rules on a smaller board.
 
+## 1D
+
+Blocks of colour travel down a line of 110 lights towards you. Press the button of the same colour
+to shoot the nearest block away. Mixed colours need buttons pressed together: orange is red and
+yellow, green is yellow and blue, purple is red and blue, white is all three. A shot of the wrong
+colour adds a block. The round ends when a block reaches you, and your score is the number of
+blocks that appeared. New colours arrive as the round goes on, and everything speeds up over the
+first two minutes.
+
+Settings has a Calm speed (the default, a little over half speed) and the Original speed, and the
+buttons can sit along the bottom or be stacked on the left or right. On a keyboard, use the left,
+down and right arrows (or A, S, D).
+
+The game design and its timings come from DDlab's
+[1D LED game](https://github.com/DDlabAU/1D_LED_GAME), a physical build with an LED strip and
+arcade buttons. The code here is written from scratch for the browser.
+
 ## Install it on a phone
 
 Open the link above in your browser, then use the browser menu:
@@ -67,8 +85,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v12`
-to `qttt-v13`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v13`
+to `qttt-v14`) so installed copies drop their old files.
 
 ## Files
 
