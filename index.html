@@ -154,11 +154,11 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .sheet.side{left:0;right:auto;top:0;bottom:0;width:min(86%,340px);max-height:none;margin:0;border-radius:0 22px 22px 0;
   padding-top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-105%);box-shadow:8px 0 30px rgba(0,0,0,.12)}
 .sheet.side.open{transform:none}
-.games{display:flex;flex-direction:column;gap:10px}
-.game{display:flex;flex-direction:column;gap:3px;text-align:left;padding:14px 16px;border-radius:14px;background:var(--surface);transition:background .25s,color .25s,transform .15s}
+.games{display:flex;flex-direction:column;gap:7px}
+.game{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 14px;flex:none;border-radius:14px;background:var(--surface);transition:background .25s,color .25s,transform .15s}
 .game:active{transform:scale(.98)}
-.game strong{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.04em}
-.game span{font-size:13px;color:var(--muted);transition:color .25s}
+.game strong{font-family:var(--display);font-weight:400;font-size:17px;letter-spacing:.04em}
+.game span{font-size:12.5px;line-height:1.3;color:var(--muted);transition:color .25s}
 .game[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .game[aria-pressed="true"] span{color:var(--line)}
 .game:disabled{opacity:.4;cursor:default}
@@ -262,7 +262,8 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 
 /* 1D: one tall line of lights and three colour buttons */
 #root.arcade .seg,#root.arcade .score,#root.arcade .actions{display:none}
-#root.arcade .app{position:relative;touch-action:none} /* no dragging the page about while playing */
+#root.arcade .app{position:relative}
+#root.linemode .app{touch-action:none} /* no dragging the page about while playing */
 .lineView{position:absolute;inset:0}
 .lineView canvas{display:block;width:100%;height:100%}
 .pads{display:flex;justify-content:center;gap:22px;padding:2px 0 6px;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -283,6 +284,35 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
 .pads.duo::before,.pads.duo::after{position:absolute;width:78px;text-align:center;font-size:12px;color:var(--muted);letter-spacing:.04em}
 .pads.duo::before{content:"Player 1";left:calc(18px + env(safe-area-inset-left,0px));top:calc(54% - 66px)}
 .pads.duo::after{content:"Player 2";right:calc(18px + env(safe-area-inset-right,0px));top:calc(54% - 113px)}
+
+/* Hearth: a scrolling town screen and a fishing screen */
+.townView{position:absolute;inset:0}
+.tw{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:0 0 14px}
+.tw-scene{display:block;width:100%;height:112px;border-radius:16px;flex:none}
+.tw-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
+.tw-chip{background:var(--surface);border-radius:14px;padding:8px 10px;min-width:0}
+.tw-chip span{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.tw-chip b{display:block;font-family:var(--display);font-weight:400;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw-chip i{display:block;font-style:normal;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw-card{background:var(--surface);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:none}
+.tw-card p{font-size:15px}
+.tw-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tw-row>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.tw-row strong{font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.03em}
+.tw-row em{font-style:normal;font-size:12px;color:var(--muted);margin-left:6px}
+.tw-row span,.tw-card .small{font-size:13px;color:var(--muted)}
+.tw .btn{flex:none;min-height:44px;padding:6px 14px;background:var(--bg);font-size:14px;line-height:1.25}
+.tw .btn.primary{background:var(--ink);color:var(--bg)}
+.tw .btn small{display:block;font-size:11px;font-weight:400;opacity:.8}
+.tw .btn.wide{width:100%;min-height:52px;font-size:16px}
+.tw-bar{height:4px;border-radius:4px;background:var(--bg);overflow:hidden}
+.tw-bar i{display:block;height:100%;width:0;background:var(--o);border-radius:4px;transition:width .25s linear}
+.tw .pills .pill{background:var(--bg)}
+.tw .pills .pill[aria-pressed="true"]{background:var(--ink)}
+.tw-reset{align-self:center;font-size:13px;color:var(--muted);padding:10px 14px;text-decoration:underline;flex:none}
+.tw-fish{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px}
+.tw-fish canvas{flex:1;min-height:0;width:100%;border-radius:16px;touch-action:none;display:block}
+.tw-fish .tw-row{flex:none}
 
 /* bottom sheets */
 .scrim{position:fixed;z-index:20;inset:0;background:#000;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
@@ -357,6 +387,7 @@ h1{flex:1;min-width:0;font-family:var(--display);font-weight:300;font-size:20px;
       </svg>
     </div>
     <div class="lineView" id="lineView" hidden><canvas id="lineCanvas" aria-label="A line of lights. Coloured blocks move towards you from the far end."></canvas></div>
+    <div class="townView" id="townView" hidden></div>
     <div class="lobby" id="lobby" hidden>
       <button type="button" class="btn primary" id="createBtn">Start a new game</button>
       <div class="or">or join a friend</div>
@@ -444,7 +475,7 @@ var NS="http://www.w3.org/2000/svg";
 /* ---------- settings (one viewer's conveniences) ---------- */
 var settings={game:"ttt",kboard:"2x6",pace:"calm",lspeed:"calm",lpads:"bottom",lco:0,level:"medium",n:3,match:0,timer:0,sound:0,panel:1,nx:"",no:""};
 try{var sv=JSON.parse(localStorage.getItem("qttt")||"null");if(sv)Object.keys(settings).forEach(function(k){if(typeof sv[k]===typeof settings[k])settings[k]=sv[k]});}catch(e){}
-if(["ttt","telo","dimy","sivy","katro","line"].indexOf(settings.game)<0)settings.game="ttt";
+if(["ttt","telo","dimy","sivy","katro","line","town"].indexOf(settings.game)<0)settings.game="ttt";
 if(["calm","original"].indexOf(settings.lspeed)<0)settings.lspeed="calm";
 if(["bottom","left","right"].indexOf(settings.lpads)<0)settings.lpads="bottom";
 settings.lco=settings.lco?1:0;
@@ -489,9 +520,10 @@ function dead(g){
     if(!x&&free<=mo)return false;}
   return true;
 }
-function lineState(){return{game:"line",n:0,cols:1,rows:1,board:".",turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],seen:[],drawn:false,why:"",chain:null,quiet:0,match:0,timer:0}}
+var SOLO={line:1,town:1}; /* games that run themselves, outside the turn-based screen */
+function soloState(game){return{game:game,n:0,cols:1,rows:1,board:".",turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],seen:[],drawn:false,why:"",chain:null,quiet:0,match:0,timer:0}}
 function res(g){
-  if(g.game==="line")return null;
+  if(SOLO[g.game])return null;
   if(g.game==="katro"){
     if(!gSeeds(g,"O"))return{mark:"X",line:null};
     if(!gSeeds(g,"X"))return{mark:"O",line:null};
@@ -807,7 +839,7 @@ function katroCpu(g){
 
 function startBoard(game,n,f){return game==="katro"?kStart(f.cols*f.rows):FANO[game]?fanoStart(FANO[game].cols,FANO[game].rows):empty(n)}
 function fresh(base){
-  if((base?base.game:settings.game)==="line")return lineState();
+  if(SOLO[base?base.game:settings.game])return soloState(base?base.game:settings.game);
   var game=base?base.game:settings.game, f=game==="katro"?(base?{cols:base.cols,rows:base.rows}:KBOARD[settings.kboard]):FANO[game], n=f?0:game==="telo"?3:(base?base.n:settings.n);
   return{game:game,n:n,cols:f?f.cols:n,rows:f?f.rows:n,board:startBoard(game,n,f),turn:"X",starter:"X",sx:0,so:0,sd:0,round:1,log:[],
     seen:[],drawn:false,why:"",chain:null,quiet:0,
@@ -827,7 +859,7 @@ function nextRound(g){
 }
 function clean(d){ /* shared and saved data is untrusted: coerce to a valid game */
   if(!d||typeof d!=="object")return null;
-  if(d.game==="line")return lineState();
+  if(SOLO[d.game])return soloState(d.game);
   var game=["telo","dimy","sivy","katro"].indexOf(d.game)>=0?d.game:"ttt", f=FANO[game];
   if(game==="katro"){f=KBOARD["2x6"];Object.keys(KBOARD).forEach(function(q){if(KBOARD[q].cols===d.cols&&KBOARD[q].rows===d.rows)f=KBOARD[q];});}
   var n=f?0:game==="telo"?3:[3,4,5].indexOf(d.n)>=0?d.n:3, len=f?f.cols*f.rows:n*n;
@@ -1446,6 +1478,378 @@ document.addEventListener("keydown",function(e){ /* keys for a keyboard: left or
   e.preventDefault();lPress(bit);
 });
 
+/* ---------- Hearth: a quiet winter town for one player ----------
+   Settlers cut wood and fish by themselves, slowly, and go on doing so while the app is closed.
+   The fire burns wood and everyone eats. Fishing by hand brings in far more food: a heavier fish
+   feeds more people, but needs a stronger dock to land. Wood and food pay for buildings. */
+var TB={hearth:{name:"Hearth",base:60,food:30,max:8},camp:{name:"Woodcutters' camp",base:30,max:10},dock:{name:"Fishing dock",base:40,food:20,max:10},
+  house:{name:"Cabins",base:40,food:25,max:10},store:{name:"Storehouse",base:50,max:10}};
+var TORDER=["hearth","camp","dock","house","store"];
+var TGOALS=[
+  {t:"Stoke the fire",ok:function(s){return s.stats.stokes>=1},wood:20},
+  {t:"Go fishing and land a fish",ok:function(s){return s.stats.fish>=1},wood:25},
+  {t:"Raise the woodcutters' camp to level 2",ok:function(s){return s.lv.camp>=2},food:30},
+  {t:"Grow to 6 settlers",ok:function(s){return s.pop>=6},wood:40},
+  {t:"Raise the cabins to level 2",ok:function(s){return s.lv.house>=2},food:40},
+  {t:"Raise the fishing dock to level 2",ok:function(s){return s.lv.dock>=2},wood:50},
+  {t:"Land a fish of 350 lb or more",ok:function(s){return s.stats.big>=350},wood:60},
+  {t:"Raise the hearth to level 2",ok:function(s){return s.lv.hearth>=2},wood:80,food:40},
+  {t:"Grow to 10 settlers",ok:function(s){return s.pop>=10},food:80},
+  {t:"Raise the storehouse to level 3",ok:function(s){return s.lv.store>=3},wood:150},
+  {t:"Raise the hearth to level 3",ok:function(s){return s.lv.hearth>=3},wood:200},
+  {t:"Grow to 15 settlers",ok:function(s){return s.pop>=15},food:200},
+  {t:"Land 50 fish",ok:function(s){return s.stats.fish>=50},wood:300},
+  {t:"Raise the hearth to level 5",ok:function(s){return s.lv.hearth>=5},wood:600},
+  {t:"Grow to 24 settlers",ok:function(s){return s.pop>=24},food:600},
+  {t:"Land a fish of 1,500 lb or more",ok:function(s){return s.stats.big>=1500},wood:400,food:200},
+  {t:"Raise the hearth to level 8",ok:function(s){return s.lv.hearth>=8},wood:2000}
+];
+function tNew(){return{v:1,t:Date.now(),wood:40,food:30,pop:3,arrive:0,boost:0,lv:{hearth:1,camp:1,dock:1,house:1,store:1},focus:1,build:null,goal:0,stats:{stokes:0,fish:0,big:0},away:null}}
+function tFix(d){ /* saved data is untrusted: rebuild a valid town from it */
+  if(!d||typeof d!=="object"||!d.lv||typeof d.lv!=="object")return null;
+  var s=tNew(),num=function(v,lo,hi,def){return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):def};
+  s.t=num(d.t,0,Date.now(),Date.now());s.wood=num(d.wood,0,1e7,40);s.food=num(d.food,0,1e7,30);
+  s.pop=Math.floor(num(d.pop,1,500,3));s.arrive=num(d.arrive,0,1e4,0);s.boost=num(d.boost,0,120,0);
+  TORDER.forEach(function(k){s.lv[k]=Math.floor(num(d.lv[k],1,TB[k].max,1))});
+  s.focus=[0,1,2].indexOf(d.focus)>=0?d.focus:1;
+  if(d.build&&TB[d.build.k]&&Number.isFinite(d.build.left))s.build={k:d.build.k,left:Math.max(0,Math.min(14400,d.build.left)),all:num(d.build.all,1,14400,1)};
+  s.goal=Math.floor(num(d.goal,0,TGOALS.length,0));
+  if(d.stats&&typeof d.stats==="object"){s.stats.stokes=Math.floor(num(d.stats.stokes,0,1e9,0));s.stats.fish=Math.floor(num(d.stats.fish,0,1e9,0));s.stats.big=Math.floor(num(d.stats.big,0,1e5,0));}
+  return s;
+}
+function tMaxFish(s){return Math.round(300*Math.pow(1.35,s.lv.dock-1)/10)*10} /* heaviest fish the dock can land, in lb */
+function tInfo(s){
+  var cap=3+3*s.lv.house,store=Math.round(12*Math.pow(2.2,s.lv.store-1))*10;
+  var slotsC=2+2*s.lv.camp,slotsF=2+2*s.lv.dock,want=Math.round(s.pop*[.7,.5,.3][s.focus]);
+  var wc=Math.min(slotsC,want),wf=Math.min(slotsF,s.pop-wc);
+  wc=Math.min(slotsC,s.pop-wf);
+  var mult=(s.wood>0?1:.4)*(s.food>0?1:.6)*(s.boost>0?1.5:1)*(1+.1*(s.lv.hearth-1));
+  return{cap:cap,store:store,wc:wc,wf:wf,idle:s.pop-wc-wf,mult:mult,
+    woodRate:wc*.10*(1+.25*(s.lv.camp-1))*mult,foodRate:wf*.05*(1+.25*(s.lv.dock-1))*mult,
+    burn:.03*(1+.35*(s.lv.hearth-1)),eat:s.pop*.02};
+}
+function tAdd(s,key,amount,store){ /* gains stop at the storehouse limit, but never cut what is already there */
+  if(amount>=0)s[key]=Math.max(s[key],Math.min(store,s[key]+amount));else s[key]=Math.max(0,s[key]+amount);
+}
+function tStep(s,dt){
+  var f=tInfo(s);
+  s.boost=Math.max(0,s.boost-dt);
+  tAdd(s,"wood",(f.woodRate-f.burn)*dt,f.store);tAdd(s,"food",(f.foodRate-f.eat)*dt,f.store);
+  if(s.pop<f.cap&&s.wood>0&&s.food>s.pop*1.5){s.arrive+=dt;if(s.arrive>=35){s.arrive=0;s.pop++;}}
+  if(s.build){s.build.left-=dt;if(s.build.left<=0){s.lv[s.build.k]=Math.min(TB[s.build.k].max,s.lv[s.build.k]+1);s.build=null;}}
+}
+function tCost(s,k){var m=Math.pow(2.4,s.lv[k]-1);return{wood:Math.round(TB[k].base*m),food:Math.round((TB[k].food||0)*m)}}
+function tTime(s,k){return Math.min(14400,Math.round(20*Math.pow(2,s.lv[k])))} /* seconds: 40 s at first, four hours at most */
+function tCan(s,k){ /* why an upgrade can't start, or "" when it can */
+  if(s.lv[k]>=TB[k].max)return "max";
+  if(s.build)return "busy";
+  if(k!=="hearth"&&s.lv[k]>=s.lv.hearth+2)return "gate";
+  var c=tCost(s,k);return s.wood<c.wood||s.food<c.food?"poor":"";
+}
+function tUpgrade(s,k){
+  if(tCan(s,k))return false;
+  var c=tCost(s,k),all=tTime(s,k);s.wood-=c.wood;s.food-=c.food;s.build={k:k,left:all,all:all};return true;
+}
+function tCatch(s,w){ /* food from a landed fish of w lb */
+  var gain=Math.max(1,Math.round(w/40*(1+.15*(s.lv.dock-1)))),before=s.food;
+  tAdd(s,"food",gain,tInfo(s).store);s.stats.fish++;if(w>s.stats.big)s.stats.big=Math.round(w);
+  return Math.round(s.food-before);
+}
+function tAway(s){ /* catch up on the time the app was closed, eight hours at most */
+  var now=Date.now(),dt=Math.min(8*3600,(now-s.t)/1000);s.t=now;
+  if(!(dt>30))return;
+  var w=s.wood,f=s.food,p=s.pop;
+  for(var left=dt;left>0;left-=5)tStep(s,Math.min(5,left));
+  s.away={secs:Math.round(dt),wood:Math.round(s.wood-w),food:Math.round(s.food-f),pop:s.pop-p};
+}
+
+var town={s:null,on:false,built:false,view:"town",timer:0,raf:0,last:0,savedAt:0,cloudAt:0,ref:null,cloudBusy:false,cloudTried:false,flakes:[],el:{},rows:{},resetArmed:0,css:{}};
+var fishing={fish:[],hp:{state:"ready",x:0,y:0,tx:0,ty:0,fish:null,t:0},land:null,floats:[],msg:"",msgT:0,w:0,h:0,hop:0};
+try{town.s=tFix(JSON.parse(localStorage.getItem("qttt-hearth")||"null"));}catch(e){}
+function tSave(force){
+  var now=Date.now();
+  if(!force&&now-town.savedAt<10000)return;
+  town.savedAt=now;town.s.t=now;
+  try{localStorage.setItem("qttt-hearth",JSON.stringify(town.s))}catch(e){}
+  if(town.ref&&!town.cloudBusy&&(force||now-town.cloudAt>60000)){ /* on the Claude page, also keep a copy that survives the browser's storage being cleared */
+    town.cloudBusy=true;town.cloudAt=now;
+    town.ref.set(JSON.parse(JSON.stringify(town.s))).then(function(){town.cloudBusy=false},function(){town.cloudBusy=false;town.ref=null;});
+  }
+}
+function tCloud(){
+  if(town.cloudTried)return;town.cloudTried=true;
+  var c=window.claude;if(!c||!c.use)return;
+  var localT=town.s.t;
+  Promise.all([c.use("db"),c.use("user")]).then(function(r){
+    if(!r[0]||!r[1])return null;
+    return r[1].id().then(function(id){
+      if(!id)return null;
+      var ref=r[0].doc("data/users/"+id+"/hearth");
+      return ref.get().then(function(snap){
+        town.ref=ref;
+        var d=snap.exists?tFix(snap.data()):null;
+        if(d&&d.t>localT+60000&&town.s.stats.fish+town.s.pop<=d.stats.fish+d.pop){town.s=d;tAway(town.s);if(town.on)townPaint();}
+      });
+    });
+  }).catch(function(){});
+}
+function tVars(){var cs=getComputedStyle(document.documentElement),g=function(n){return cs.getPropertyValue(n).trim()};
+  town.css={bg:g("--bg"),surface:g("--surface"),ink:g("--ink"),muted:g("--muted"),line:g("--line"),x:g("--x"),o:g("--o")};}
+function tClock(sec){sec=Math.max(0,Math.ceil(sec));var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),r=sec%60;
+  return h?h+" h "+(m<10?"0":"")+m+" min":m+":"+(r<10?"0":"")+r}
+function tNum(v){v=Math.floor(v);return v>=10000?(v/1000).toFixed(v>=100000?0:1)+"k":String(v)}
+function tRate(v){var m=v*60;return(m>=0?"+":"−")+(Math.abs(m)>=10?Math.round(Math.abs(m)):Math.abs(m).toFixed(1))+" a min"}
+
+function townBuild(){ /* the screens are built once; townPaint only changes text and widths */
+  town.built=true;
+  var mk=function(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+  var root=$("townView"),tw=mk("div","tw"),E=town.el;root.textContent="";root.appendChild(tw);E.tw=tw;
+  E.scene=mk("canvas","tw-scene");E.scene.setAttribute("aria-hidden","true");tw.appendChild(E.scene);
+  var res=mk("div","tw-res");tw.appendChild(res);
+  [["wood","Wood"],["food","Food"],["pop","Settlers"]].forEach(function(r){
+    var chip=mk("div","tw-chip");chip.appendChild(mk("span","",r[1]));E[r[0]]=mk("b");E[r[0]+"R"]=mk("i");chip.appendChild(E[r[0]]);chip.appendChild(E[r[0]+"R"]);res.appendChild(chip);});
+  E.away=mk("div","tw-card");E.awayT=mk("p");E.awayOk=mk("button","btn","Good");E.awayOk.type="button";E.away.appendChild(E.awayT);E.away.appendChild(E.awayOk);tw.appendChild(E.away);
+  E.awayOk.addEventListener("click",function(){town.s.away=null;townPaint();});
+  var goal=mk("div","tw-card"),grow=mk("div","tw-row"),gtxt=mk("div");goal.appendChild(grow);grow.appendChild(gtxt);
+  gtxt.appendChild(mk("span","","Next goal"));E.goal=mk("p");gtxt.appendChild(E.goal);E.goalR=mk("span");gtxt.appendChild(E.goalR);
+  E.claim=mk("button","btn primary","Collect");E.claim.type="button";grow.appendChild(E.claim);tw.appendChild(goal);
+  E.claim.addEventListener("click",function(){
+    var s=town.s,g=TGOALS[s.goal];if(!g||!g.ok(s))return;
+    var st=Math.max(tInfo(s).store,1e9); /* rewards may go over the storehouse limit */
+    if(g.wood)tAdd(s,"wood",g.wood,st);if(g.food)tAdd(s,"food",g.food,st);s.goal++;
+    if(settings.sound)tone(523,0,.2);tSave(true);townPaint();
+  });
+  E.fishBtn=mk("button","btn primary wide");E.fishBtn.type="button";tw.appendChild(E.fishBtn);
+  E.fishBtn.addEventListener("click",function(){townShow("fish")});
+  var fire=mk("div","tw-card"),frow=mk("div","tw-row"),ftxt=mk("div");fire.appendChild(frow);frow.appendChild(ftxt);
+  ftxt.appendChild(mk("strong","","Fire"));E.fire=mk("span");ftxt.appendChild(E.fire);
+  E.stoke=mk("button","btn");E.stoke.type="button";E.stoke.appendChild(document.createTextNode("Stoke"));E.stoke.appendChild(mk("small","","5 wood"));frow.appendChild(E.stoke);
+  var bar=mk("div","tw-bar");E.boost=mk("i");bar.appendChild(E.boost);fire.appendChild(bar);tw.appendChild(fire);
+  E.stoke.addEventListener("click",function(){
+    var s=town.s;if(s.wood<5)return;s.wood-=5;s.boost=45;s.stats.stokes++;if(settings.sound)tone(330,0,.18);tSave(true);townPaint();
+  });
+  var work=mk("div","tw-card");work.appendChild(mk("span","small","Settlers work mostly on"));
+  var pills=mk("div","pills");pills.setAttribute("role","group");pills.setAttribute("aria-label","What settlers work on");work.appendChild(pills);E.focus=[];
+  ["Wood","Both","Food"].forEach(function(label,i){
+    var b=mk("button","pill",label);b.type="button";pills.appendChild(b);E.focus.push(b);
+    b.addEventListener("click",function(){town.s.focus=i;tSave(true);townPaint();});
+  });
+  E.work=mk("span","small");work.appendChild(E.work);tw.appendChild(work);
+  TORDER.forEach(function(k){
+    var card=mk("div","tw-card"),row=mk("div","tw-row"),txt=mk("div"),head=mk("div"),R={};
+    head.style.flexDirection="row";head.style.alignItems="baseline";
+    head.appendChild(mk("strong","",TB[k].name));R.lv=mk("em");head.appendChild(R.lv);txt.appendChild(head);
+    R.info=mk("span");txt.appendChild(R.info);row.appendChild(txt);
+    R.btn=mk("button","btn");R.btn.type="button";R.label=document.createTextNode("Raise");R.cost=mk("small");R.btn.appendChild(R.label);R.btn.appendChild(R.cost);row.appendChild(R.btn);
+    card.appendChild(row);R.bar=mk("div","tw-bar");R.fill=mk("i");R.bar.appendChild(R.fill);card.appendChild(R.bar);tw.appendChild(card);town.rows[k]=R;
+    R.btn.addEventListener("click",function(){if(tUpgrade(town.s,k)){if(settings.sound)tone(392,0,.15);tSave(true);}townPaint();});
+  });
+  E.reset=mk("button","tw-reset","Start the town over");E.reset.type="button";tw.appendChild(E.reset);
+  E.reset.addEventListener("click",function(){
+    if(Date.now()-town.resetArmed<4000){town.s=tNew();town.resetArmed=0;tSave(true);townPaint();return;}
+    town.resetArmed=Date.now();townPaint();setTimeout(function(){if(town.on)townPaint()},4100);
+  });
+  /* the fishing screen */
+  var fw=mk("div","tw-fish");fw.hidden=true;root.appendChild(fw);E.fw=fw;
+  var top=mk("div","tw-row");E.back=mk("button","btn","Back to town");E.back.type="button";E.fishInfo=mk("span");top.appendChild(E.back);top.appendChild(E.fishInfo);fw.appendChild(top);
+  fw.classList.add("tw-fishwrap");
+  E.water=mk("canvas");E.water.setAttribute("aria-label","Water with fish swimming past. Tap the water to throw the harpoon.");fw.appendChild(E.water);
+  E.back.addEventListener("click",function(){townShow("town")});
+  E.water.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    var r=E.water.getBoundingClientRect();fishThrow(e.clientX-r.left,e.clientY-r.top);
+  });
+}
+function townShow(view){
+  town.view=view;town.el.tw.hidden=view!=="town";town.el.fw.hidden=view!=="fish";
+  if(view==="fish"){fishing.fish=[];fishing.hp.state="ready";fishing.land=null;fishing.floats=[];fishing.msg="";}
+  tSave(true);townPaint();
+}
+function townPaint(){
+  var s=town.s,f=tInfo(s),E=town.el,lit=s.wood>0;
+  if(town.view==="fish"){
+    setStatus("Fishing",fishing.msgT>0&&fishing.msg?fishing.msg:"Tap the water to throw. Your dock lands up to "+tMaxFish(s).toLocaleString("en")+" lb");
+    E.fishInfo.textContent="Food "+tNum(s.food)+" / "+tNum(f.store);
+    return;
+  }
+  setStatus(!lit?"The fire is out":s.food<=0?"The food has run out":s.boost>0?"The fire roars":"The fire is warm",
+    s.build?"Raising the "+TB[s.build.k].name.toLowerCase()+" · "+tClock(s.build.left):!lit?"Work slows in the cold. Cut more wood":s.food<=0?"Hungry settlers work slowly. Go fishing":s.pop<f.cap?"A new settler arrives when there is food to spare":"The cabins are full");
+  E.wood.textContent=tNum(s.wood)+" / "+tNum(f.store);E.woodR.textContent=tRate(f.woodRate-f.burn);
+  E.food.textContent=tNum(s.food)+" / "+tNum(f.store);E.foodR.textContent=tRate(f.foodRate-f.eat);
+  E.pop.textContent=s.pop+" / "+f.cap;E.popR.textContent=f.idle?f.idle+" with no work":"all working";
+  E.away.hidden=!s.away;
+  if(s.away){
+    var a=s.away,h=Math.floor(a.secs/3600),m=Math.round(a.secs%3600/60),parts=[];
+    parts.push((a.wood>=0?"+":"−")+Math.abs(a.wood)+" wood");parts.push((a.food>=0?"+":"−")+Math.abs(a.food)+" food");
+    if(a.pop>0)parts.push(a.pop+" new settler"+(a.pop>1?"s":""));
+    E.awayT.textContent="While you were away ("+(h?h+" h ":"")+m+" min): "+parts.join(", ")+".";
+  }
+  var g=TGOALS[s.goal];
+  if(g){var done=g.ok(s);E.goal.textContent=g.t;E.goalR.textContent="Reward: "+[g.wood?g.wood+" wood":"",g.food?g.food+" food":""].filter(Boolean).join(" and ");
+    E.claim.hidden=false;E.claim.disabled=!done;E.claim.textContent=done?"Collect":"Not yet";E.claim.classList.toggle("primary",done);}
+  else{E.goal.textContent="Every goal is done. The town is yours to tend.";E.goalR.textContent="";E.claim.hidden=true;}
+  E.fishBtn.textContent="Go fishing · up to "+tMaxFish(s).toLocaleString("en")+" lb";
+  E.fire.textContent=lit?(s.boost>0?"Stoked: half as much work again for "+Math.ceil(s.boost)+" s":"Burns "+(f.burn*60).toFixed(1)+" wood a minute"):"Out. Everyone works at less than half speed";
+  E.boost.style.width=(s.boost/45*100)+"%";E.stoke.disabled=s.wood<5;
+  E.focus.forEach(function(b,i){b.setAttribute("aria-pressed",s.focus===i)});
+  E.work.textContent=f.wc+" cutting wood, "+f.wf+" fishing"+(f.idle?", "+f.idle+" waiting for room to work":"");
+  TORDER.forEach(function(k){
+    var R=town.rows[k],lv=s.lv[k],why=tCan(s,k),c=tCost(s,k),building=!!s.build&&s.build.k===k;
+    R.lv.textContent="Level "+lv;
+    R.info.textContent=k==="hearth"?"Each level adds a tenth to all work"
+      :k==="camp"?"Room for "+(2+2*lv)+" woodcutters":k==="dock"?"Lands fish up to "+tMaxFish(s).toLocaleString("en")+" lb. Room for "+(2+2*lv)+" fishers"
+      :k==="house"?"Room for "+f.cap+" settlers":"Holds "+tNum(f.store)+" of each";
+    R.label.textContent=why==="max"?"Finished":building?"Raising":why==="gate"?"Needs hearth "+(lv-1):"Raise";
+    R.cost.textContent=why==="max"?"":building?tClock(s.build.left):why==="gate"?"":tNum(c.wood)+" wood"+(c.food?", "+tNum(c.food)+" food":"")+" · "+tClock(tTime(s,k));
+    R.btn.disabled=!!why;R.btn.classList.toggle("primary",!why);
+    R.bar.hidden=!building;if(building)R.fill.style.width=((1-s.build.left/s.build.all)*100)+"%";
+  });
+  E.reset.textContent=Date.now()-town.resetArmed<4000?"Tap again to erase this town":"Start the town over";
+}
+function tCanvas(cv){var w=cv.clientWidth,h=cv.clientHeight,d=Math.min(3,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+  var ctx=cv.getContext("2d");ctx.setTransform(d,0,0,d,0,0);return{ctx:ctx,w:w,h:h};}
+function sceneDraw(t,dt){ /* a small picture of the town: fire, cabins, trees, settlers and slow snow */
+  var s=town.s,c=tCanvas(town.el.scene),ctx=c.ctx,W=c.w,H=c.h,C=town.css,lit=s.wood>0,i;if(!W||!H)return;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=C.surface;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=C.line;ctx.globalAlpha=.45;ctx.beginPath();ctx.ellipse(W/2,H+60,W*.75,96,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  var gy=H-26,cx=W/2;
+  ctx.fillStyle=C.x;ctx.globalAlpha=.55;
+  [.07,.15,.87,.94,.24].slice(0,3+Math.min(2,s.lv.camp>3?0:2)).forEach(function(p,j){var x=W*p,hh=20+(j%2)*7;ctx.beginPath();ctx.moveTo(x,gy-hh);ctx.lineTo(x-8,gy+2);ctx.lineTo(x+8,gy+2);ctx.fill();});
+  ctx.globalAlpha=1;
+  var homes=Math.min(8,s.lv.house+1);
+  for(i=0;i<homes;i++){var side=i%2?1:-1,hx=cx+side*(46+Math.floor(i/2)*30),hy=gy-(i%4<2?0:3);
+    ctx.fillStyle=C.muted;ctx.beginPath();ctx.moveTo(hx-10,hy);ctx.lineTo(hx-10,hy-10);ctx.lineTo(hx,hy-19);ctx.lineTo(hx+10,hy-10);ctx.lineTo(hx+10,hy);ctx.fill();
+    ctx.fillStyle=lit?C.o:C.line;ctx.fillRect(hx-2.5,hy-9,5,5);}
+  var glow=lit?(s.boost>0?1:.62)+Math.sin(t/900)*.08:0;
+  if(glow>0){var gr=ctx.createRadialGradient(cx,gy-10,2,cx,gy-10,58);gr.addColorStop(0,"rgba(222,156,96,"+(.5*glow)+")");gr.addColorStop(1,"rgba(222,156,96,0)");ctx.fillStyle=gr;ctx.fillRect(cx-60,gy-70,120,90);}
+  ctx.fillStyle=C.ink;ctx.fillRect(cx-9,gy-6,18,7);
+  ctx.fillStyle=lit?"rgb(222,156,96)":C.line;ctx.beginPath();ctx.arc(cx,gy-12,6+glow*3,0,Math.PI*2);ctx.fill();
+  if(lit)for(i=0;i<3;i++){var ph=((t/2600)+i/3)%1;ctx.globalAlpha=(1-ph)*.28;ctx.fillStyle=C.muted;ctx.beginPath();ctx.arc(cx+Math.sin(ph*5+i)*5,gy-24-ph*44,3+ph*6,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;ctx.fillStyle=C.ink;
+  for(i=0;i<Math.min(s.pop,14);i++){var px=cx+Math.sin(t/4200+i*2.4)*(24+i*7)%(W/2-14),py=gy+7+(i%3)*4;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(px,py,2.3,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  while(town.flakes.length<34)town.flakes.push({x:Math.random(),y:Math.random(),v:.02+Math.random()*.04,r:.8+Math.random()*1.3});
+  ctx.fillStyle=C.ink;
+  town.flakes.forEach(function(fl){fl.y+=fl.v*dt;fl.x+=Math.sin(t/3000+fl.r*9)*.00025;if(fl.y>1){fl.y=0;fl.x=Math.random();}
+    ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(fl.x*W,fl.y*H,fl.r,0,Math.PI*2);ctx.fill();});
+  ctx.globalAlpha=1;
+}
+/* fishing: fish swim past; a tap throws the harpoon to that spot; a fish it meets is hauled in */
+function fishLen(w){return 26+Math.sqrt(w)*2.1}
+function fishSpawn(W,H,anywhere){
+  var max=tMaxFish(town.s),r=Math.random(),w=r<.55?max*(.15+Math.random()*.45):r<.85?max*(.6+Math.random()*.4):max*(1.08+Math.random()*.6);
+  w=Math.max(60,Math.round(w/10)*10);
+  var dir=Math.random()<.5?1:-1,len=fishLen(w),water=H*.64;
+  return{w:w,len:len,dir:dir,x:anywhere?Math.random()*W:(dir>0?-len:W+len),y:24+Math.random()*(water-64),v:(16+Math.random()*26)*(1-Math.min(.5,w/6000)),ph:Math.random()*6,gone:false};
+}
+function fishThrow(x,y){
+  var hp=fishing.hp,H=fishing.h,W=fishing.w;if(hp.state!=="ready"||fishing.land||!W)return;
+  if(y>H*.64)y=H*.64-4;
+  hp.state="out";hp.x=W/2;hp.y=H*.64+22;hp.tx=x;hp.ty=y;hp.fish=null;
+  if(settings.sound)tone(300,0,.08);
+}
+function fishStep(dt){
+  var W=fishing.w,H=fishing.h,hp=fishing.hp,s=town.s,i,ox=W/2,oy=H*.64+22;if(!W)return;
+  if(fishing.msgT>0)fishing.msgT-=dt;
+  fishing.hop=Math.max(0,fishing.hop-dt);
+  while(fishing.fish.length<6)fishing.fish.push(fishSpawn(W,H,fishing.fish.length<3));
+  for(i=fishing.fish.length-1;i>=0;i--){var f=fishing.fish[i];
+    if(f!==hp.fish){f.x+=f.dir*f.v*(f.gone?5:1)*dt;f.ph+=dt*2;if(f.x<-f.len*1.5||f.x>W+f.len*1.5)fishing.fish.splice(i,1);}}
+  if(hp.state==="out"){
+    var dx=hp.tx-hp.x,dy=hp.ty-hp.y,d=Math.hypot(dx,dy),stepLen=560*dt;
+    if(d<=stepLen){hp.x=hp.tx;hp.y=hp.ty;}else{hp.x+=dx/d*stepLen;hp.y+=dy/d*stepLen;}
+    for(i=0;i<fishing.fish.length;i++){var q=fishing.fish[i];if(q.gone)continue;
+      var ex=(hp.x-q.x)/(q.len*.5),ey=(hp.y-q.y)/(q.len*.24);
+      if(ex*ex+ey*ey<=1){
+        if(q.w>tMaxFish(s)){q.gone=true;fishing.msg="Too heavy: "+q.w.toLocaleString("en")+" lb. Raise the dock to land it";fishing.msgT=3.5;hp.state="back";lBuzz(20);}
+        else{hp.fish=q;hp.state="haul";lBuzz(12);if(settings.sound)tone(440,0,.1);}
+        break;
+      }}
+    if(hp.state==="out"&&d<=stepLen)hp.state="back";
+  }else if(hp.state==="haul"||hp.state==="back"){
+    var bx=ox-hp.x,by=oy-hp.y,bd=Math.hypot(bx,by),sp=(hp.state==="back"?620:Math.max(70,330-(hp.fish.w/tMaxFish(s))*170+s.lv.dock*8))*dt;
+    if(bd<=sp){
+      if(hp.fish){var w=hp.fish.w,got=tCatch(s,w);fishing.fish.splice(fishing.fish.indexOf(hp.fish),1);
+        fishing.land={w:w,t:0,len:hp.fish.len};fishing.hop=1.2;
+        fishing.floats.push({x:ox,y:oy-18,t:0,text:got>0?"+"+got+" food":"Storehouse full"});
+        fishing.msg=w.toLocaleString("en")+" lb landed";fishing.msgT=2.5;
+        if(settings.sound){tone(523,0,.12);tone(659,.1,.18);}tSave(true);}
+      hp.state="ready";hp.fish=null;hp.x=ox;hp.y=oy;
+    }else{hp.x+=bx/bd*sp;hp.y+=by/bd*sp;if(hp.fish){hp.fish.x=hp.x;hp.fish.y=hp.y;}}
+  }
+  if(fishing.land){fishing.land.t+=dt;if(fishing.land.t>1.3)fishing.land=null;}
+  for(i=fishing.floats.length-1;i>=0;i--){fishing.floats[i].t+=dt;if(fishing.floats[i].t>1.6)fishing.floats.splice(i,1);}
+}
+function fishDraw(t){
+  var c=tCanvas(town.el.water),ctx=c.ctx,W=c.w,H=c.h,C=town.css,hp=fishing.hp,s=town.s,max=tMaxFish(s),i;if(!W||!H)return;
+  fishing.w=W;fishing.h=H;
+  var water=H*.64,ox=W/2,oy=water+22;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=C.surface;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=C.x;ctx.globalAlpha=.2;ctx.fillRect(0,0,W,water);ctx.globalAlpha=.35;
+  for(i=0;i<5;i++){var wy=18+i*(water-30)/5+Math.sin(t/1700+i)*3;ctx.fillRect((i*97+t/60)%(W+80)-80,wy,46,1.5);}
+  ctx.globalAlpha=1;ctx.fillStyle=C.line;ctx.fillRect(0,water-2,W,3);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  fishing.fish.forEach(function(f){
+    var heavy=f.w>max,L=f.len,wob=Math.sin(f.ph)*L*.06;
+    ctx.save();ctx.translate(f.x,f.y);if(f===hp.fish)ctx.rotate(Math.atan2(oy-f.y,ox-f.x)+Math.PI);else ctx.scale(f.dir,1);
+    ctx.globalAlpha=heavy?.5:.9;ctx.fillStyle=heavy?C.muted:C.x;
+    ctx.beginPath();ctx.ellipse(0,0,L*.5,L*.22,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-L*.42,0);ctx.lineTo(-L*.68,-L*.2+wob);ctx.lineTo(-L*.68,L*.2+wob);ctx.fill();
+    ctx.fillStyle=C.surface;ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(L*.3,-L*.05,Math.max(1.5,L*.03),0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    if(f.w>=max*.55&&f!==hp.fish){ctx.globalAlpha=heavy?.75:1;ctx.fillStyle=C.ink;ctx.font="600 12px sans-serif";ctx.fillText(f.w.toLocaleString("en")+" lb",f.x,f.y-L*.22-9);}
+    ctx.globalAlpha=1;
+  });
+  /* the shore: a slicer on the left, the launcher in the middle, settlers waiting on the right */
+  ctx.strokeStyle=C.muted;ctx.lineWidth=3;ctx.beginPath();ctx.arc(W*.16,oy+20,17,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=1.5;for(i=0;i<6;i++){var an=i*Math.PI/3+(fishing.land?fishing.land.t*7:0);ctx.beginPath();ctx.moveTo(W*.16,oy+20);ctx.lineTo(W*.16+Math.cos(an)*17,oy+20+Math.sin(an)*17);ctx.stroke();}
+  var n=Math.min(s.pop,15);ctx.fillStyle=C.ink;
+  for(i=0;i<n;i++){var hop=fishing.hop>0?Math.abs(Math.sin(fishing.hop*9+i))*4:0;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(W*.7+(i%5)*13,oy+8+Math.floor(i/5)*13-hop,3.6,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(fishing.land){var L2=fishing.land,p=Math.min(1,L2.t/.55),fx=ox+(W*.16-ox)*p,sc=1-p*.75;
+    if(p<1){ctx.fillStyle=C.x;ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(fx,oy+(20)*p,L2.len*.5*sc,L2.len*.22*sc,0,0,Math.PI*2);ctx.fill();}
+    else{var q2=Math.min(1,(L2.t-.55)/.6);ctx.fillStyle=C.o;for(i=0;i<7;i++){var sx=W*.16+(W*.7+i*8-W*.16)*q2,sy=oy+20-Math.sin(q2*Math.PI)*(22+i*3);ctx.globalAlpha=1-q2*.3;ctx.beginPath();ctx.arc(sx,sy,3.2,0,Math.PI*2);ctx.fill();}}
+    ctx.globalAlpha=1;}
+  ctx.strokeStyle=C.ink;ctx.lineWidth=2;
+  if(hp.state!=="ready"){ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(hp.x,hp.y);ctx.stroke();
+    var a=Math.atan2(hp.y-oy,hp.x-ox);ctx.fillStyle=C.ink;ctx.beginPath();ctx.moveTo(hp.x+Math.cos(a)*9,hp.y+Math.sin(a)*9);ctx.lineTo(hp.x+Math.cos(a+2.5)*7,hp.y+Math.sin(a+2.5)*7);ctx.lineTo(hp.x+Math.cos(a-2.5)*7,hp.y+Math.sin(a-2.5)*7);ctx.fill();}
+  else{ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox,oy-20);ctx.stroke();ctx.fillStyle=C.ink;ctx.beginPath();ctx.moveTo(ox,oy-29);ctx.lineTo(ox-5,oy-19);ctx.lineTo(ox+5,oy-19);ctx.fill();}
+  ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(ox,oy+4,9,0,Math.PI*2);ctx.fill();
+  ctx.font="600 14px sans-serif";
+  fishing.floats.forEach(function(fl){ctx.globalAlpha=Math.max(0,1-fl.t/1.6);ctx.fillStyle=C.ink;ctx.fillText(fl.text,fl.x,fl.y-fl.t*26);});
+  ctx.globalAlpha=1;
+}
+function townFrame(ts){
+  town.raf=0;if(!town.on)return;
+  var dt=Math.min(.05,Math.max(0,(ts-town.last)/1000));town.last=ts;
+  if(town.view==="fish"){fishStep(dt);fishDraw(ts);}else sceneDraw(ts,dt);
+  town.raf=requestAnimationFrame(townFrame);
+}
+function townTick(){ /* the town itself moves on four times a second, in real time */
+  if(!town.on)return;
+  var now=Date.now(),dt=Math.min(5,Math.max(0,(now-town.tickAt)/1000));
+  if(now-town.tickAt>30000){town.s.t=town.tickAt;tAway(town.s);}else tStep(town.s,dt); /* the page was asleep: catch up */
+  town.tickAt=now;tSave(false);townPaint();
+}
+function townRender(){ /* called from render() whenever Hearth is the game on screen */
+  $("title").textContent=GAMES.town.title;
+  if(!town.s)town.s=tNew();
+  if(!town.built)townBuild();
+  tVars();
+  if(!town.on){
+    town.on=true;tAway(town.s);town.tickAt=Date.now();town.view="town";town.el.tw.hidden=false;town.el.fw.hidden=true;
+    town.timer=setInterval(townTick,250);tCloud();
+  }
+  townPaint();
+  if(!town.raf){town.last=performance.now();town.raf=requestAnimationFrame(townFrame);}
+}
+function townStop(){
+  if(!town.on)return;
+  town.on=false;clearInterval(town.timer);if(town.raf)cancelAnimationFrame(town.raf);town.raf=0;tSave(true);
+}
+document.addEventListener("visibilitychange",function(){if(town.on&&document.hidden)tSave(true);});
+
 /* ---------- full screen ---------- */
 function fitBoard(){ /* in full screen the board takes all the room the stage has */
   var g=current();
@@ -1500,15 +1904,18 @@ function render(still){
   $("panelTab").hidden=!full||!!settings.panel;$("endFloat").hidden=true;
   if(g0)$("tabDot").className=(g0.turn==="O"?"o":"")+(mode==="cpu"&&g0.turn==="O"&&!res(g0)?" busy":"");
   fitBoard();
-  var lineOn=!!g0&&g0.game==="line";
-  $("root").classList.toggle("arcade",lineOn);
-  $("lineView").hidden=!lineOn;$("pads").hidden=!lineOn;
-  if(lineOn){ /* the 1D game draws and times itself; none of the turn-based screen applies */
+  var lineOn=!!g0&&g0.game==="line",townOn=!!g0&&g0.game==="town";
+  $("root").classList.toggle("arcade",lineOn||townOn);$("root").classList.toggle("linemode",lineOn);
+  $("lineView").hidden=!lineOn;$("pads").hidden=!lineOn;$("townView").hidden=!townOn;
+  if(!lineOn&&line.state!=="off")lineStop();
+  if(!townOn&&town.on)townStop();
+  if(lineOn||townOn){ /* these games draw and time themselves; none of the turn-based screen applies */
     boardEl.hidden=true;lobby.hidden=true;lineWas=true;
     stopK();runClock(null,false);
-    lineRender();return;
+    if(townOn){$("card").classList.remove("show");$("veil").classList.remove("show");townRender();}else lineRender();
+    return;
   }
-  if(lineWas){lineWas=false;lineStop();boardEl.hidden=false;$("card").classList.remove("show");$("veil").classList.remove("show");lastMain="";}
+  if(lineWas){lineWas=false;boardEl.hidden=false;$("card").classList.remove("show");$("veil").classList.remove("show");lastMain="";}
   $("seg").dataset.mode=mode;
   Array.prototype.forEach.call($("seg").querySelectorAll("button"),function(b){b.setAttribute("aria-pressed",b.dataset.mode===mode)});
   var g=current(), inLobby=mode==="online"&&!g;
@@ -1749,11 +2156,12 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-close]"),function(
 
 var GAMES={
   ttt:{title:"tic tac toe",name:"Tic tac toe",about:"Three in a row. Larger boards are in Settings."},
-  telo:{title:"fanoron-telo",name:"Fanoron-telo",about:"Three pieces each. Place them, then move along the lines to make three in a row."},
-  dimy:{title:"fanoron-dimy",name:"Fanoron-dimy",about:"Fanorona on the 5 × 5 board, 12 pieces each. Capture by approach or withdrawal."},
+  telo:{title:"fanoron-telo",name:"Fanoron-telo",about:"Place three pieces each, then move them to make three in a row."},
+  dimy:{title:"fanoron-dimy",name:"Fanoron-dimy",about:"Fanorona on the 5 × 5 board, 12 pieces each."},
   sivy:{title:"fanoron-tsivy",name:"Fanoron-tsivy",about:"The full 9 × 5 board, 22 pieces each."},
-  line:{title:"1d",name:"1D",about:"A reaction game on one line of lights. Shoot each block with its own colour before it reaches you. For one player, or two sharing the colours."},
-  katro:{title:"katro",name:"Katro",about:"The sowing game. Sow marbles around your rows and capture across the middle."}
+  katro:{title:"katro",name:"Katro",about:"The sowing game: sow marbles and capture across the middle."},
+  line:{title:"1d",name:"1D",about:"A reaction game on one line of lights, for one player or two."},
+  town:{title:"hearth",name:"Hearth",about:"A quiet winter town to tend: fish, cut wood, keep the fire lit."}
 };
 var gameEls=[];
 Object.keys(GAMES).forEach(function(key){
@@ -1764,7 +2172,8 @@ Object.keys(GAMES).forEach(function(key){
     if(net.game)return;
     if(settings.game!==key){
       settings.game=key;saveSettings();
-      if(key==="line"){if(mode==="online")mode="local";lineIdle();}
+      if(SOLO[key]&&mode==="online")mode="local";
+      if(key==="line")lineIdle();
       clearTimeout(cpuTimer);games={local:fresh(),cpu:fresh()};undo={local:[],cpu:[]};lastScore={};
     }
     hideSheet();changed();
@@ -1775,6 +2184,8 @@ function paintGames(){
   var locked=!!net.game;
   gameEls.forEach(function(e){e.el.setAttribute("aria-pressed",settings.game===e.key);e.el.disabled=locked&&settings.game!==e.key;});
   $("gamesHint").textContent=locked?"You are in an online game. Leave it to switch games."
+    :settings.game==="town"
+    ?"Hearth: your settlers cut wood and fish while you are away. The fire burns wood, and everyone eats. Go fishing yourself to bring in far more food: tap the water to throw the harpoon, and raise the dock to land heavier fish. Spend wood and food on buildings, and follow the goals for rewards."
     :settings.game==="line"
     ?"1D: blocks of colour travel down the line towards you. Press the button of the same colour to shoot a block away. Mixed colours need buttons pressed together: orange is red and yellow, green is yellow and blue, purple is red and blue, white is all three. A wrong colour adds a block. The round ends when a block reaches you."
     :settings.game==="katro"
@@ -1816,7 +2227,7 @@ ROWS.forEach(function(row){
 $("setRows").lastChild.style.marginBottom="0";
 function paintSettings(){
   var locked=!!net.game;
-  ROWS.forEach(function(row){if(row.only)row.wrap.hidden=settings.game!==row.only;if(row.not)row.wrap.hidden=settings.game===row.not;});
+  ROWS.forEach(function(row){if(row.only)row.wrap.hidden=settings.game!==row.only;if(row.not)row.wrap.hidden=!!SOLO[settings.game];});
   pillEls.forEach(function(p){
     p.el.setAttribute("aria-pressed",settings[p.row.key]===p.value);
     p.el.disabled=(!!p.row.rule&&locked)||(p.row.key==="n"&&settings.game!=="ttt");
@@ -1825,6 +2236,7 @@ function paintSettings(){
   });
   $("setHint").textContent=locked
     ?"Board, match and timer are fixed while you are in an online game. Leave it to change them."
+    :settings.game==="town"?"Hearth saves by itself and carries on while the app is closed, for up to eight hours at a time."
     :settings.game==="line"?(settings.lco
       ?"Two together: one player takes red on the left, the other takes yellow and blue on the right. Presses within a fifth of a second of each other become one mixed shot, so orange, purple and white need you both. The button position setting is for one player."
       :"Calm runs at a little over half the original speed. Buttons can sit along the bottom, or stacked on the left or right. With two players, the colours are shared out between you.")
@@ -1912,7 +2324,7 @@ function leave(note){
 $("leaveBtn").addEventListener("click",function(){leave("")});
 $("createBtn").addEventListener("click",function(){
   if(!net.db||!net.me)return;
-  if(settings.game==="line"){net.note="1D can't be played online. Pick another game from the menu.";render();return;}
+  if(SOLO[settings.game]){net.note="This game can't be played online. Pick another game from the menu.";render();return;}
   net.state="connecting";render();
   var tries=0;
   (function attempt(){

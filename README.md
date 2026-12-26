@@ -1,16 +1,17 @@
 # Quiet Tic Tac Toe
 
-A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy fanorona, katro, and a one-line reaction game) that installs to your phone's home screen and works offline.
+A calm, minimalist set of board games (tic tac toe, the three sizes of Malagasy fanorona, katro, a one-line reaction game and a small town builder) that installs to your phone's home screen and works offline.
 
 **Play it:** https://dvsalt.github.io/quiet-tic-tac-toe/
 
-- Six games, chosen from the menu at the top left:
+- Seven games, chosen from the menu at the top left:
   - Tic tac toe
   - Fanoron-telo: place three pieces each, then move them along the lines to make three in a row
   - Fanoron-dimy: fanorona on the 5 × 5 board, 12 pieces each
   - Fanoron-tsivy: the full 9 × 5 board, 22 pieces each
   - Katro: the Malagasy sowing game, with two or three rows of pits per player
   - 1D: a reaction game on a single line of lights, for one player or two sharing the colours
+  - Hearth: a quiet winter town to tend, with harpoon fishing
 - A full screen landscape mode for the wide Fanoron-tsivy board
 - Two players on one phone, or against the computer (Easy, Medium, Unbeatable)
 - Rounds end early as a draw once nobody can win
@@ -72,6 +73,22 @@ The game design and its timings come from DDlab's
 [1D LED game](https://github.com/DDlabAU/1D_LED_GAME), a physical build with an LED strip and
 arcade buttons. The code here is written from scratch for the browser.
 
+## Hearth
+
+A one-player town that keeps going while the app is closed (for up to eight hours at a time).
+
+- Settlers cut wood and fish by themselves. The fire burns wood and everyone eats.
+- If the wood runs out the fire goes out and work slows; if the food runs out, hungry settlers
+  work slowly too. Nobody is lost.
+- **Go fishing** to bring in far more food than the settlers manage alone: tap the water to throw
+  the harpoon at a passing fish. Heavier fish feed more people, but each dock level only lands
+  fish up to a certain weight.
+- Wood and food pay for five buildings: the hearth, the woodcutters' camp, the fishing dock, the
+  cabins and the storehouse. Other buildings can be at most two levels above the hearth.
+- A list of goals gives rewards and something to aim for.
+
+The town saves in the browser's storage. This is an original game; it has no ads or purchases.
+
 ## Install it on a phone
 
 Open the link above in your browser, then use the browser menu:
@@ -90,8 +107,8 @@ the names you type are kept only in your own browser's storage.
 
 GitHub Pages serves the `gh-pages` branch, so that branch is the live app. `main` holds the same
 files. To change the app, update both branches (or change `gh-pages` and merge it into `main`).
-When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v15`
-to `qttt-v16`) so installed copies drop their old files.
+When you change any file, also raise the cache name at the top of `sw.js` (for example `qttt-v16`
+to `qttt-v17`) so installed copies drop their old files.
 
 ## Files
 
